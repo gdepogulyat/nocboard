@@ -1,0 +1,69 @@
+{
+  "title": "NocBoard",
+  "uid": "nocboard",
+  "refresh": "10s",
+  "schemaVersion": 39,
+  "panels": [
+    {
+      "id": 1,
+      "type": "marcusolsson-dynamictext-panel",
+      "title": "",
+      "transparent": true,
+      "gridPos": { "h": 24, "w": 24, "x": 0, "y": 0 },
+      "datasource": {
+        "type": "alexanderzobnin-zabbix-datasource",
+        "uid": "zabbix-ds"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "/.*/" },
+          "item": { "filter": "Zabbix agent availability" }
+        },
+        {
+          "refId": "B",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "/.*/" },
+          "item": { "filter": "CPU utilization" }
+        },
+        {
+          "refId": "C",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "/.*/" },
+          "item": { "filter": "Memory utilization" }
+        },
+        {
+          "refId": "D",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "/.*/" },
+          "item": { "filter": "CPU Temperature" }
+        },
+        {
+          "refId": "E",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "/.*/" },
+          "item": { "filter": "Disk Health" }
+        },
+        {
+          "refId": "F",
+          "queryType": "0",
+          "group": { "filter": "/.*/" },
+          "host": { "filter": "/.*/" },
+          "item": { "filter": "/Space: Used, in %/" }
+        }
+      ],
+      "options": {
+        "renderMode": "data",
+        "content": "{{{renderGrid}}}",
+        "defaultContent": "Waiting for Zabbix telemetry...",
+        "helpers": "context.handlebars.registerHelper('renderGrid',function(){const series=(context&&context.panelData&&Array.isArray(context.panelData.series))?context.panelData.series:[];const hosts={};series.forEach(item=>{if(!item||!item.fields)return;const ref=item.refId;const valField=item.fields.find(f=>f.type==='number')||item.fields[1];if(!valField)return;const labels=valField.labels||{};const metaTitle=[item.name,valField.name,valField.config&&valField.config.displayNameFromDS,JSON.stringify(labels)].filter(Boolean).join(' ');let hostName=labels.host||'';if(!hostName&&item.name){const sepIdx=item.name.indexOf(': ');hostName=sepIdx!==-1?item.name.substring(0,sepIdx):item.name;}if(!hostName)return;let lastVal=null;const values=valField.values;for(let i=values.length-1;i>=0;i--){const v=typeof values.get==='function'?values.get(i):values[i];if(v!==null&&v!==undefined&&!Number.isNaN(Number(v))){lastVal=Number(v);break;}}if(!hosts[hostName]){hosts[hostName]={name:hostName,avail:null,cpu:null,ram:null,temp:null,disk:null,disks:{}};}if(ref==='A')hosts[hostName].avail=lastVal;if(ref==='B')hosts[hostName].cpu=lastVal;if(ref==='C')hosts[hostName].ram=lastVal;if(ref==='D')hosts[hostName].temp=lastVal;if(ref==='E')hosts[hostName].disk=lastVal;if(ref==='F'&&lastVal!==null){if(/swap/i.test(metaTitle))return;let fsName='Disk';const fsMatch=metaTitle.match(/FS \\[([^\\]]+)\\]/);if(fsMatch&&fsMatch[1]){fsName=fsMatch[1].replace(/^\\((.+)\\)$/,'$1');}else if(labels.filesystem){fsName=labels.filesystem;}const driveMatch=fsName.match(/([A-Za-z]:)/);if(driveMatch&&driveMatch[1]){fsName=driveMatch[1].toUpperCase();}hosts[hostName].disks[fsName]=Math.max(0,Math.round(100-lastVal));}});const sortedHosts=Object.values(hosts).sort((a,b)=>a.name.localeCompare(b.name));const count=sortedHosts.length;if(!count)return'<div style=\"color:#aaa;padding:20px;\">Waiting for Zabbix telemetry...</div>';let minWidth=320,cardHeight=245;if(count<=4){minWidth=400;cardHeight=295;}else if(count<=8){minWidth=340;cardHeight=260;}else if(count<=15){minWidth=280;cardHeight=220;}else{minWidth=230;cardHeight=190;}const cards=sortedHosts.map(h=>{let bg='linear-gradient(145deg,#2e7d32,#1b5e20)';const alerts=[];const isOffline=h.avail!==1;const isOverheat=h.temp!==null&&h.temp>85;const isWearWarn=h.disk!==null&&h.disk>=0&&h.disk<10;const isSmartFail=h.disk!==null&&Math.round(h.disk)===102;const isDiskCritical=isWearWarn||isSmartFail;const isHighCpu=h.cpu!==null&&h.cpu>90;const isHighRam=h.ram!==null&&h.ram>90;let isSysLowSpace=false;const diskEntries=Object.entries(h.disks).sort((a,b)=>a[0].localeCompare(b[0]));const sysDrive=h.disks['/']!==undefined?'/':'C:';diskEntries.forEach(([fs,free])=>{if(free<10){alerts.push('LOW SPACE ('+fs+'): '+free+'%');if(fs==='/'||fs==='C:')isSysLowSpace=true;}});if(isOffline){bg='linear-gradient(145deg,#424242,#2b2b2b)';alerts.length=0;alerts.push('OFFLINE');}else{if(isOverheat||isDiskCritical){bg='linear-gradient(145deg,#d32f2f,#9a0007)';if(isOverheat)alerts.unshift('CPU OVERHEAT: '+h.temp.toFixed(1)+'°C');if(isSmartFail)alerts.unshift('OS DISK FAIL ('+sysDrive+')');else if(isWearWarn)alerts.unshift('HIGH SSD WEAR ('+sysDrive+'): '+Math.round(h.disk)+'%');}else if(isHighCpu||isHighRam||isSysLowSpace){bg='linear-gradient(145deg,#ed6c02,#b53d00)';}if(isHighCpu)alerts.unshift('HIGH CPU: '+Math.round(h.cpu)+'%');if(isHighRam)alerts.unshift('HIGH RAM: '+Math.round(h.ram)+'%');}const sysMetrics=[];if(h.cpu!==null)sysMetrics.push('CPU: '+Math.round(h.cpu)+'%');if(h.ram!==null)sysMetrics.push('RAM: '+Math.round(h.ram)+'%');const diskMetrics=diskEntries.map(([fs,free])=>fs+' '+free+'%').join(' | ');const hwMetrics=[];if(h.temp!==null&&h.temp>0)hwMetrics.push('CPU Temp: '+h.temp.toFixed(1)+'°C');if(h.disk!==null&&h.disk>=0){const dVal=Math.round(h.disk);if(dVal===101)hwMetrics.push('SMART ('+sysDrive+'): OK');else if(dVal===102)hwMetrics.push('SMART ('+sysDrive+'): FAIL');else if(dVal<10)hwMetrics.push('SMART ('+sysDrive+'): WARN, Life: '+dVal+'%');else hwMetrics.push('SMART ('+sysDrive+'): OK, Life: '+dVal+'%');}const rows=[];if(alerts.length){rows.push('<div style=\"font-size:clamp(13px,4.8cqw,19px);font-weight:700;margin-top:10px;background:rgba(0,0,0,0.34);padding:6px 12px;border-radius:8px;line-height:1.3;\">'+alerts.join('<br>')+'</div>');}if(!isOffline&&sysMetrics.length){rows.push('<div style=\"font-size:clamp(12px,4.4cqw,18px);font-weight:500;margin-top:10px;opacity:0.92;line-height:1.25;\">'+sysMetrics.join(' | ')+'</div>');}if(!isOffline&&diskMetrics){rows.push('<div style=\"font-size:clamp(12px,4.3cqw,18px);font-weight:500;margin-top:6px;opacity:0.92;line-height:1.25;\">Free space: '+diskMetrics+'</div>');}if(!isOffline&&hwMetrics.length){rows.push('<div style=\"font-size:clamp(11px,4.0cqw,17px);font-weight:600;margin-top:6px;opacity:0.95;line-height:1.25;white-space:nowrap;\">'+hwMetrics.join(' | ')+'</div>');}return'<div style=\"container-type:inline-size;background:'+bg+';color:#fff;border-radius:14px;padding:18px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:'+cardHeight+'px;box-sizing:border-box;box-shadow:0 4px 12px rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.08);\"><div style=\"font-size:clamp(22px,11.5cqw,48px);font-weight:700;line-height:1.15;word-break:break-word;letter-spacing:0.3px;\">'+h.name+'</div>'+rows.join('')+'</div>';}).join('');return'<div style=\"display:grid;grid-template-columns:repeat(auto-fit,minmax('+minWidth+'px,1fr));gap:16px;padding:8px;width:100%;box-sizing:border-box;\">'+cards+'</div>';});"
+      }
+    }
+  ]
+}
