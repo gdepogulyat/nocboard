@@ -425,9 +425,9 @@ docker compose logs -f grafana | grep -i plugin
 
 ## 🤝 Лицензия
 
-MIT — используйте, форкайте, пиарте.
+MIT
 
-## 🙏 Благодарности
+## В проекте использованы:
 
 - [Grafana Labs](https://grafana.com) — Grafana
 - [Alexander Zobnin](https://github.com/alexanderzobnin) — Zabbix datasource
