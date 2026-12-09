@@ -158,7 +158,7 @@ docker ps
 
 ```bash
 cd ~
-git clone https://github.com/YOUR_GITHUB_USERNAME/nocboard.git
+git clone https://github.com/951-bot/nocboard.git
 cd nocboard
 ```
 
