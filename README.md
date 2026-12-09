@@ -10,7 +10,7 @@
 
 ## 🇷🇺 Русский
 
-**Оперативная стена мониторинга для Zabbix + Grafana.**
+**Оперативная панель мониторинга для Zabbix + Grafana.**
 Одна карточка — один хост. Цвет — статус. Всё остальное — детали.
 
 ### 📑 Содержание
@@ -304,17 +304,6 @@ http://IP_ВАШЕГО_СЕРВЕРА:3000/d/nocboard?refresh=10s&kiosk
 > UID дашборда — `nocboard`, поэтому путь `/d/nocboard`.
 
 Для ТВ/киоска отлично работает Chromium в `--kiosk`.
-
-### 🎨 Как работает цветовая индикация
-
-| Цвет | Условие |
-|---|---|
-| 🟢 Зелёный | `Zabbix agent availability == 1` и все пороги в норме |
-| 🟠 Оранжевый | `CPU > 90%` **или** `RAM > 90%` **или** свободно на `C:` / `/` меньше `10%` |
-| 🔴 Красный | `CPU Temp > 85°C` **или** `SMART = FAIL (102)` **или** `Life < 10%` |
-| ⚫ Серый | `Zabbix agent availability != 1` |
-
-Приоритет: **Офлайн → Красный → Оранжевый → Зелёный**.
 
 ### 🔧 Как поменять пороги
 
@@ -716,17 +705,6 @@ http://YOUR_SERVER_IP:3000/d/nocboard?refresh=10s&kiosk
 > The dashboard UID is `nocboard`, hence `/d/nocboard`.
 
 For TV/kiosk use, Chromium in `--kiosk` mode works great.
-
-### 🎨 How color coding works
-
-| Color | Condition |
-|---|---|
-| 🟢 Green | `Zabbix agent availability == 1` and all thresholds OK |
-| 🟠 Orange | `CPU > 90%` **or** `RAM > 90%` **or** free space on `C:` / `/` below `10%` |
-| 🔴 Red | `CPU Temp > 85°C` **or** `SMART = FAIL (102)` **or** `Life < 10%` |
-| ⚫ Grey | `Zabbix agent availability != 1` |
-
-Priority: **Offline → Red → Orange → Green**.
 
 ### 🔧 How to change thresholds
 
