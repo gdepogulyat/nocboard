@@ -1,30 +1,36 @@
+cat << 'SCRIPT' | sudo tee /usr/local/bin/get_hw.sh > /dev/null
 #!/bin/bash
-set -e
-
-if [ "$EUID" -ne 0 ]; then
-    echo "[ERROR] Run as root (sudo bash setup_linux_hw.sh)"
-    exit 1
-fi
-
-echo "[1/4] Installing lm-sensors, smartmontools and jq..."
-export DEBIAN_FRONTEND=noninteractive
-apt-get update -qq && apt-get install -y -qq lm-sensors smartmontools jq >/dev/null
-
-echo "[2/4] Creating hardware sensor script /usr/local/bin/get_hw.sh..."
-cat << 'SCRIPT' > /usr/local/bin/get_hw.sh
-#!/bin/bash
+export LC_NUMERIC=C
 METRIC="$1"
 
 if [ "$METRIC" = "temp" ]; then
-    TEMP=$(sensors -j 2>/dev/null | jq -r '
-      [.. | objects | to_entries[] | select(.key | test("temp[0-9]+_input")) | .value]
+    TEMP=$(sensors -j 2>/dev/null | python3 -c '
+import sys, json, re
+try:
+    data = json.load(sys.stdin)
+    vals = []
+    def walk(obj):
+        if isinstance(obj, dict):
+            for k, v in obj.items():
+                if re.match(r"temp[0-9]+_input", k) and isinstance(v, (int, float)) and 0 < v < 130:
+                    vals.append(v)
+                else:
+                    walk(v)
+        elif isinstance(obj, list):
+            for i in obj:
+                walk(i)
+    walk(data)
+    if vals:
+        print(f"{max(vals):.1f}")
+except Exception:
+    pass
+' 2>/dev/null)
 
-      | map(select(. > 0 and . < 130)) | max // empty
-    ' 2>/dev/null)
     if [ -n "$TEMP" ]; then
-        printf "%.1f\n" "$TEMP"
+        echo "$TEMP"
         exit 0
     fi
+
     for z in /sys/class/thermal/thermal_zone*/temp; do
         if [ -r "$z" ]; then
             VAL=$(cat "$z" 2>/dev/null)
@@ -34,88 +40,45 @@ if [ "$METRIC" = "temp" ]; then
             fi
         fi
     done
+
     echo "-1"
     exit 0
 fi
 
 if [ "$METRIC" = "disk" ]; then
     ROOT_SRC=$(findmnt -n -o SOURCE / 2>/dev/null)
-    BASE_DEV=$(lsblk -no PKNAME "$ROOT_SRC" 2>/dev/null | head -n 1)
-    [ -z "$BASE_DEV" ] && BASE_DEV=$(basename "$ROOT_SRC")
-    DEV="/dev/${BASE_DEV}"
+    BASE_DISK=$(lsblk -s -no NAME,TYPE "$ROOT_SRC" 2>/dev/null | awk '$2=="disk"{print $1; exit}')
+    DEV="/dev/${BASE_DISK}"
     [[ "$DEV" == /dev/nvme* ]] && DEV=$(echo "$DEV" | sed -E 's/(nvme[0-9]+n[0-9]+).*/\1/')
 
-    if [ ! -b "$DEV" ]; then
+    if [ -z "$BASE_DISK" ] || [ ! -b "$DEV" ]; then
         echo "-1"
         exit 0
     fi
 
-    JSON=$(sudo smartctl -a -j "$DEV" 2>/dev/null || true)
-    if [ -z "$JSON" ]; then
-        echo "-1"
-        exit 0
-    fi
-
-    PASSED=$(echo "$JSON" | jq -r '.smart_status.passed // empty')
-    if [ "$PASSED" = "false" ]; then
-        echo "102"
-        exit 0
-    fi
-
-    NVME_USED=$(echo "$JSON" | jq -r '.nvme_smart_health_information_log.percentage_used // empty')
-    if [ -n "$NVME_USED" ]; then
-        LIFE=$((100 - NVME_USED))
-        [ "$LIFE" -lt 0 ] && LIFE=0
-        echo "$LIFE"
-        exit 0
-    fi
-
-    SATA_WEAR=$(echo "$JSON" | jq -r '
-      .ata_smart_attributes.table // []
-      | map(select(.id == 177 or .id == 202 or .id == 231 or .id == 232 or .id == 233))
-      | .[0].value // empty
-    ')
-    if [ -n "$SATA_WEAR" ] && [ "$SATA_WEAR" -ge 0 ] && [ "$SATA_WEAR" -le 100 ]; then
-        echo "$SATA_WEAR"
-        exit 0
-    fi
-
-    if [ "$PASSED" = "true" ]; then
-        echo "101"
-    else
-        echo "-1"
-    fi
+    sudo -n /usr/sbin/smartctl -a -j "$DEV" 2>/dev/null | python3 -c '
+import sys, json
+try:
+    data = json.load(sys.stdin)
+    passed = data.get("smart_status", {}).get("passed")
+    if passed is False:
+        print("102")
+        sys.exit(0)
+    nvme_used = data.get("nvme_smart_health_information_log", {}).get("percentage_used")
+    if nvme_used is not None:
+        print(max(0, 100 - int(nvme_used)))
+        sys.exit(0)
+    for attr in data.get("ata_smart_attributes", {}).get("table", []):
+        if attr.get("id") in (177, 202, 231, 232, 233):
+            val = attr.get("value")
+            if isinstance(val, int) and 0 <= val <= 100:
+                print(val)
+                sys.exit(0)
+    print("101" if passed is True else "-1")
+except Exception:
+    print("-1")
+'
     exit 0
 fi
 SCRIPT
-chmod +x /usr/local/bin/get_hw.sh
-
-echo "[3/4] Configuring sudoers and Zabbix Agent..."
-echo "zabbix ALL=(ALL) NOPASSWD: /usr/sbin/smartctl" > /etc/sudoers.d/zabbix-smartctl
-chmod 0440 /etc/sudoers.d/zabbix-smartctl
-
-CONF=""
-SVC=""
-if [ -f /etc/zabbix/zabbix_agent2.conf ]; then
-    CONF="/etc/zabbix/zabbix_agent2.conf"
-    SVC="zabbix-agent2"
-elif [ -f /etc/zabbix/zabbix_agentd.conf ]; then
-    CONF="/etc/zabbix/zabbix_agentd.conf"
-    SVC="zabbix-agent"
-else
-    echo "[ERROR] Zabbix agent config not found in /etc/zabbix!"
-    exit 1
-fi
-
-sed -i '/^Timeout=/d;/^UserParameter=custom\.cpu\.temp/d;/^UserParameter=custom\.disk\.health/d' "$CONF"
-cat << 'CFG' >> "$CONF"
-Timeout=20
-UserParameter=custom.cpu.temp,/usr/local/bin/get_hw.sh temp
-UserParameter=custom.disk.health,/usr/local/bin/get_hw.sh disk
-CFG
-
-echo "[4/4] Restarting $SVC and testing sensors..."
-systemctl restart "$SVC"
-
-echo "CPU Temp (C): $(/usr/local/bin/get_hw.sh temp)"
-echo "OS Disk Health (/): $(/usr/local/bin/get_hw.sh disk)"
+sudo chmod +x /usr/local/bin/get_hw.sh
