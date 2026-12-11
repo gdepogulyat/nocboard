@@ -43,7 +43,7 @@
 Идеально для:
 
 - дежурной комнаты и NOC;
-- офисного ТВ «всё ли онлайн?»;
+- офисного ТВ «Всё ли онлайн?»;
 - домашней лаборатории на 5–20 серверов;
 - учебного стенда.
 
@@ -444,7 +444,7 @@ One card = one host.
 Perfect for:
 
 - NOC / duty rooms;
-- an office TV ("is everything online?");
+- an office TV ("Is everything online?");
 - a home lab with 5–20 servers;
 - training stands.
 
