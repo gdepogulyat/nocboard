@@ -284,7 +284,32 @@ curl -I http://localhost:3000
    - выдаст `zabbix` право на `smartctl` через sudoers;
    - перезапустит службу и напечатает тестовые значения.
 
-### Шаг 8. Открытие дашборда
+### Шаг 8. Добавление хостов в Zabbix (локальных и по внешнему IP)
+
+Панель работает по пассивной схеме: сервер Zabbix опрашивает агент по порту `10050`. Создайте узел сети в разделе **Data collection → Hosts → Create host**.
+
+#### Основные параметры
+* **Host name:** должен строго (с учётом регистра) совпадать с `Hostname=` в конфиге агента на целевой машине.
+* **Templates:** выберите **`Windows by Zabbix agent`** для Windows или **`Linux by Zabbix agent`** для Linux (шаблон `Custom Hardware and Tile Status` подключится автоматически, если вы привязали его на Шаге 5).
+* **Host groups:** укажите нужную группу (`Windows servers` или `Linux servers`).
+
+#### Вариант А: Хост в локальной сети
+* В блоке **Interfaces** выберите **Add → Agent**, впишите локальный IP машины и порт **`10050`**.
+* В файле `zabbix_agentd.conf` на хосте укажите локальный IP Zabbix-сервера в параметре `Server=`.
+
+#### Вариант Б: Удалённый хост за роутером (MikroTik)
+1. **В Zabbix (Interfaces → Agent):** укажите белый IP объекта и порт **`10050`**.
+2. **На клиенте (`zabbix_agentd.conf`):** пропишите белый IP Zabbix-сервера в строке `Server=` и перезапустите службу агента.
+3. **На MikroTik (New Terminal):** пробросьте порт `10050` (TCP) на локальный IP компьютера, разрешив доступ только с IP вашего Zabbix-сервера:
+
+```routeros
+/ip firewall nat add chain=dstnat protocol=tcp dst-address=ВНЕШНИЙ_IP_РОУТЕРА dst-port=10050 src-address=IP_ZABBIX_СЕРВЕРА action=dst-nat to-addresses=ЛОКАЛЬНЫЙ_IP_ПК to-ports=10050 comment="zabbix"
+/ip firewall filter add chain=forward protocol=tcp dst-address=ЛОКАЛЬНЫЙ_IP_ПК dst-port=10050 src-address=IP_ZABBIX_СЕРВЕРА connection-nat-state=dstnat action=accept place-before=0 comment="zabbix"
+```
+
+*(Рекомендуется закрепить локальный адрес ПК в **IP → DHCP Server → Leases → Make Static**).*
+
+### Шаг 9. Открытие дашборда
 
 Откройте в браузере:
 
