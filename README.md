@@ -55,7 +55,7 @@
 - 🧩 **Адаптивная сетка.** Размер карточек и шрифтов автоматически подстраивается под количество хостов и разрешение (FullHD / 4K / TV).
 - 🎨 **Цветовая индикация:**
   - 🟢 **Зелёный** — хост онлайн, все показатели в норме.
-  - 🟠 **Оранжевый** — высокая нагрузка (`CPU > 90%`, `RAM > 90%`) или мало места на системном разделе (`C:` / `/` < 10%).
+  - 🟠 **Оранжевый** — высокая нагрузка (`CPU > 90%`, `RAM > 90%`) или мало места на системном разделе (C:// ≤ 5%).
   - 🔴 **Красный** — угроза оборудованию: перегрев (`CPU Temp > 85°C`), `SMART FAIL` или износ SSD (`Life < 10%`).
   - ⚫ **Серый** — хост `OFFLINE`.
 - 📊 **Телеметрия на каждой карточке:**
@@ -340,11 +340,11 @@ http://IP_ВАШЕГО_СЕРВЕРА:3000/d/nocboard?refresh=10s&kiosk
 
    ```js
    const isOverheat    = h.temp !== null && h.temp > 85;
-   const isWearWarn    = h.disk !== null && h.disk >= 0 && h.disk < 10;
+   const isWearWarn    = h.disk !== null && h.disk >= 0 && h.disk <= 5;
    const isHighCpu     = h.cpu  !== null && h.cpu  > 90;
    const isHighRam     = h.ram  !== null && h.ram  > 90;
    // и в цикле:
-   if (free < 10) { alerts.push('LOW SPACE (' + fs + '): ' + free + '%'); ... }
+   if (free <= 5 && (fs === '/' || fs === 'C:')) { alerts.push('LOW SPACE (' + fs + '): ' + free + '%'); ... }
    ```
 
 3. Поменять числа на свои.
@@ -767,11 +767,11 @@ Thresholds live in the panel's **JavaScript code**, not in Grafana thresholds. E
 
    ```js
    const isOverheat    = h.temp !== null && h.temp > 85;
-   const isWearWarn    = h.disk !== null && h.disk >= 0 && h.disk < 10;
+   const isWearWarn    = h.disk !== null && h.disk >= 0 && h.disk <= 5;
    const isHighCpu     = h.cpu  !== null && h.cpu  > 90;
    const isHighRam     = h.ram  !== null && h.ram  > 90;
    // and inside the loop:
-   if (free < 10) { alerts.push('LOW SPACE (' + fs + '): ' + free + '%'); ... }
+    if (free <= 5 && (fs === '/' || fs === 'C:')) { alerts.push('LOW SPACE (' + fs + '): ' + free + '%'); ... }
    ```
 
 3. Replace the numbers with your own.
