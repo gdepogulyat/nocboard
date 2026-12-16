@@ -453,7 +453,8 @@ One card per host. Color is status. Everything else is detail.
 - [Step 5. Importing the template into Zabbix](#step-5-importing-the-template-into-zabbix)
 - [Step 6. Installing sensors on Windows hosts](#step-6-installing-sensors-on-windows-hosts)
 - [Step 7. Installing sensors on Linux hosts](#step-7-installing-sensors-on-linux-hosts)
-- [Step 8. Opening the dashboard](#step-8-opening-the-dashboard)
+- [Step 8. Adding hosts to Zabbix (LAN & Public IP / MikroTik)](#step-8-adding-hosts-to-zabbix-lan--public-ip--mikrotik)
+- [Step 9. Opening the dashboard](#step-9-opening-the-dashboard)
 - [How color coding works](#-how-color-coding-works)
 - [How to change thresholds](#-how-to-change-thresholds)
 - [Project structure](#-project-structure)
@@ -711,7 +712,32 @@ On each Linux host (Ubuntu / Debian):
    - grant the `zabbix` user permission to run `smartctl` via sudoers;
    - restart the service and print test values.
 
-### Step 8. Opening the dashboard
+### Step 8. Adding hosts to Zabbix (LAN & Public IP / MikroTik)
+
+NocBoard uses **passive agent checks**: the Zabbix server connects directly to the agent on port `10050`. Register the host in Zabbix: **Data collection → Hosts → Create host**.
+
+#### Basic host settings
+* **Host name:** must match the `Hostname=` parameter in the target machine's agent config (`zabbix_agentd.conf` or `zabbix_agent2.conf`) **character-for-character (case-sensitive)**.
+* **Templates:** select **`Windows by Zabbix agent`** for Windows or **`Linux by Zabbix agent`** for Linux (`Custom Hardware and Tile Status` will be linked automatically if configured in Step 5).
+* **Host groups:** select an appropriate group (e.g. `Windows servers` or `Linux servers`).
+
+#### Option A: Host in the same LAN as the Zabbix server
+* Under **Interfaces**, click **Add → Agent**, enter the host's local IP address and port **`10050`**.
+* Make sure `Server=` in the agent config points to the Zabbix server's local IP.
+
+#### Option B: Remote host via Public IP (behind a router / MikroTik)
+1. **In Zabbix (Interfaces → Agent):** enter the site's **public IP address** and port **`10050`**.
+2. **On the target host (`zabbix_agentd.conf`):** set `Server=` to your **Zabbix server's public IP**, then restart the agent service.
+3. **On the remote router (MikroTik example):** forward TCP port `10050` to the local machine and restrict access to your Zabbix server's IP (run in **New Terminal**):
+
+```routeros
+/ip firewall nat add chain=dstnat protocol=tcp dst-address=ROUTER_PUBLIC_IP dst-port=10050 src-address=ZABBIX_SERVER_IP action=dst-nat to-addresses=HOST_LOCAL_IP to-ports=10050 comment="zabbix"
+/ip firewall filter add chain=forward protocol=tcp dst-address=HOST_LOCAL_IP dst-port=10050 src-address=ZABBIX_SERVER_IP connection-nat-state=dstnat action=accept place-before=0 comment="zabbix"
+```
+
+*(Tip: Make the host's DHCP lease static in **IP → DHCP Server → Leases → Make Static** so its local IP doesn't change on reboot).*
+
+### Step 9. Opening the dashboard
 
 Open in your browser:
 
