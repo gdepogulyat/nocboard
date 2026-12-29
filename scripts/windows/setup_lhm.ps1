@@ -222,7 +222,7 @@ function Update-DiskCache {
             $val = if ($matchedSt) { $matchedSt.Val } else { 101 }
 
             if ($isSsd) {
-                # SSD: если LHM не дал процент — пробуем StorageReliabilityCounter
+                # SSD: if LHM didn't provide %, try StorageReliabilityCounter
                 if ($val -eq 101 -or $val -eq 102) {
                     try {
                         $rel = Get-PhysicalDisk | Where-Object { $_.DeviceId -eq "$idx" } | Get-StorageReliabilityCounter
