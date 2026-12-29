@@ -105,15 +105,6 @@ sudo apt upgrade -y
 ```bash
 sudo apt install -y curl git ca-certificates gnupg lsb-release
 ```
-
-Проверьте интернет:
-
-```bash
-curl -I https://github.com
-```
-
-Ожидаемо: `HTTP/2 200`.
-
 ---
 
 ## Шаг 1. Установка Docker
