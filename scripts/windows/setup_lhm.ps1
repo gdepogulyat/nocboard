@@ -236,9 +236,9 @@ function Update-DiskCache {
                         }
                     } catch {}
                 }
-                # Если LHM дал реальный процент (например 8%), сюда не заходим — значение сохраняется
+                # If LHM gave real % (e.g. 8%), skip — value preserved
             } else {
-                # HDD: определяем Good/Unideal/Bad по SMART атрибутам
+                # HDD: determine Good/Unideal/Bad by SMART attributes
                 $val = Get-HddSmartStatus -DiskNumber $idx
             }
 
@@ -300,14 +300,14 @@ if ($Mode -eq "temp") {
     exit 0
 }
 
-# Для disk/discovery — сначала читаем кэш
+# For disk/discovery — read cache first
 $cached = Read-Cache
 if ($cached) {
     $data = $cached
 } else {
     $data = Update-DiskCache
     if ($data) { Write-Cache $data }
-    # Graceful degradation: если LHM упал — используем старый кэш (даже протухший)
+    # Graceful degradation: if LHM failed, use old cache (even stale)
     if (-not $data) {
         try {
             $rawJson = [System.IO.File]::ReadAllText($CacheFile, (New-Object System.Text.UTF8Encoding($false)))
