@@ -103,7 +103,7 @@ sudo apt install -y curl git ca-certificates gnupg lsb-release
 ```
 ---
 
-## Шаг 1. Установка Docker
+## Шаг 1. Установка Docker и Jabbix
 
 ### 1.1. Добавить официальный репозиторий Docker
 
