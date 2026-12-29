@@ -13,7 +13,7 @@
 - [Возможности](#-возможности)
 - [Требования](#-требования)
 - [Шаг 0. Подготовка Linux-сервера](#шаг-0-подготовка-linux-сервера)
-- [Шаг 1. Установка Docker](#шаг-1-установка-docker)
+- [Шаг 1. Установка Docker и Jabbix](#шаг-1-установка-docker-и-jabbix)
 - [Шаг 2. Скачивание проекта](#шаг-2-скачивание-проекта)
 - [Шаг 3. Настройка `.env`](#шаг-3-настройка-env)
 - [Шаг 4. Запуск Grafana](#шаг-4-запуск-grafana)
@@ -154,6 +154,91 @@ sudo usermod -aG docker sysadmin
 ```
 
 Если `docker ps` не выдаёт ошибку прав — всё хорошо.
+
+## Шаг 1.5 Установка Zabbix Server
+
+> Если Zabbix 7.0+ уже развёрнут на другом сервере, пропустите этот шаг и укажите его IP в `.env`.
+
+Создайте файл `docker-compose.zabbix.yml` в папке проекта (пароль `sudo` не требуется):
+
+```bash
+cat > ~/nocboard/docker-compose.zabbix.yml <<'EOF'
+services:
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix
+      POSTGRES_DB: zabbix
+    volumes:
+      - zbx_pg:/var/lib/postgresql/data
+
+  zabbix-server:
+    image: zabbix/zabbix-server-pgsql:alpine-7.0-latest
+    restart: unless-stopped
+    environment:
+      DB_SERVER_HOST: postgres
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix
+      POSTGRES_DB: zabbix
+    depends_on:
+      - postgres
+
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      ZBX_SERVER_HOST: zabbix-server
+      DB_SERVER_HOST: postgres
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix
+      POSTGRES_DB: zabbix
+      PHP_TZ: Europe/Moscow
+    depends_on:
+      - postgres
+      - zabbix-server
+
+volumes:
+  zbx_pg:
+EOF
+```
+
+Запустите Zabbix:
+
+```bash
+docker compose -f ~/nocboard/docker-compose.zabbix.yml up -d
+```
+
+Подождите 1–2 минуты (при первом старте Zabbix создаёт схему базы данных) и проверьте статус:
+
+```bash
+docker compose -f ~/nocboard/docker-compose.zabbix.yml ps
+```
+
+Все три контейнера (`postgres`, `zabbix-server`, `zabbix-web`) должны быть в статусе `Up`. Проверьте доступность веб-интерфейса:
+
+```bash
+curl -I http://localhost:8080
+```
+
+Ожидаемый ответ: `HTTP/1.1 200 OK` (или редирект `302`).
+
+Веб-интерфейс Zabbix: `http://<IP-сервера>:8080`  
+Логин по умолчанию: `Admin`  
+Пароль по умолчанию: `zabbix`
+
+Укажите адрес Zabbix API в `.env`:
+
+```env
+ZABBIX_URL=http://192.168.3.49:8080/api_jsonrpc.php
+ZABBIX_USER=Admin
+ZABBIX_PASSWORD=zabbix
+```
+
+> Замените `192.168.3.49` на актуальный IP сервера (узнать: `hostname -I`).
 
 ---
 
