@@ -13,14 +13,16 @@
 - [Возможности](#-возможности)
 - [Требования](#-требования)
 - [Шаг 0. Подготовка Linux-сервера](#шаг-0-подготовка-linux-сервера)
-- [Шаг 1. Установка Docker и Zabbix](#шаг-1-установка-docker-и-zabbix)
-- [Шаг 2. Скачивание проекта и настройка `.env`](#шаг-2-скачивание-проекта-и-настройка-env)
-- [Шаг 3. Запуск Grafana](#шаг-3-запуск-grafana)
-- [Шаг 4. Импорт шаблона в Zabbix и линковка](#шаг-4-импорт-шаблона-в-zabbix-и-линковка)
-- [Шаг 5. Установка сенсоров на Windows-хосты](#шаг-5-установка-сенсоров-на-windows-хосты)
-- [Шаг 6. Установка сенсоров на Linux-хосты](#шаг-6-установка-сенсоров-на-linux-хосты)
-- [Шаг 7. Добавление хостов в Zabbix](#шаг-7-добавление-хостов-в-zabbix)
-- [Шаг 8. Открытие дашборда](#шаг-8-открытие-дашборда)
+- [Шаг 1. Установка Docker](#шаг-1-установка-docker)
+- [Шаг 2. Установка Zabbix Server](#шаг-2-установка-zabbix-server)
+- [Шаг 3. Скачивание проекта NocBoard](#шаг-3-скачивание-проекта-nocboard)
+- [Шаг 4. Настройка `.env`](#шаг-4-настройка-env)
+- [Шаг 5. Запуск Grafana](#шаг-5-запуск-grafana)
+- [Шаг 6. Импорт шаблона в Zabbix и линковка](#шаг-6-импорт-шаблона-в-zabbix-и-линковка)
+- [Шаг 7. Установка сенсоров на Windows-хосты](#шаг-7-установка-сенсоров-на-windows-хосты)
+- [Шаг 8. Установка сенсоров на Linux-хосты](#шаг-8-установка-сенсоров-на-linux-хосты)
+- [Шаг 9. Добавление хостов в Zabbix](#шаг-9-добавление-хостов-в-zabbix)
+- [Шаг 10. Открытие дашборда](#шаг-10-открытие-дашборда)
 - [Как работает цветовая индикация](#-как-работает-цветовая-индикация)
 - [Коды состояний дисков](#-коды-состояний-дисков)
 - [Как поменять пороги](#-как-поменять-пороги)
@@ -76,19 +78,17 @@ NocBoard — готовый дашборд Grafana, который подклю�
 | Компонент | Версия | Где взять |
 |-----------|--------|-----------|
 | Linux-сервер | Ubuntu 22.04 LTS / Debian 12+ | любой VPS / Proxmox / bare-metal |
-| Docker Engine | 24+ | установим ниже |
-| Docker Compose | v2 (плагин) | установим ниже |
-| Zabbix Server | 7.0+ | установим в Шаге 1.5 (если ещё нет) |
+| Docker Engine | 24+ | установим в Шаге 1 |
+| Docker Compose | v2 (плагин) | установим в Шаге 1 |
+| Zabbix Server | 7.0+ | установим в Шаге 2 (если ещё нет) |
 | Zabbix Agent | 6.0+ | уже установленный на целевых хостах |
 | Свободное место | ~2 GB | образы + данные Grafana |
-
-Windows-сервер как хост для Grafana тоже возможен, но инструкция ориентирована на Linux. Для Windows используйте WSL2 + Docker Desktop, это выходит за рамки README.
 
 ---
 
 ## Шаг 0. Подготовка Linux-сервера
 
-Зайдите на сервер по SSH (или откройте терминал) и обновите систему:
+Зайдите на сервер по SSH и обновите систему:
 
 ```bash
 sudo apt update
@@ -100,9 +100,10 @@ sudo apt upgrade -y
 ```bash
 sudo apt install -y curl git ca-certificates gnupg lsb-release
 ```
+
 ---
 
-## Шаг 1. Установка Docker и Zabbix
+## Шаг 1. Установка Docker
 
 ### 1.1. Добавить официальный репозиторий Docker
 
@@ -117,7 +118,7 @@ sudo chmod a+r /etc/apt/keyrings/docker.asc
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 ```
 
-Проверьте, что файл репозитория создан:
+Проверьте:
 
 ```bash
 cat /etc/apt/sources.list.d/docker.list
@@ -141,15 +142,13 @@ sudo docker compose version
 
 ### 1.4. Настроить запуск Docker без sudo (обязательно)
 
-Чтобы команды `docker` и `docker compose` работали без `sudo`, добавьте своего пользователя в группу `docker`.
-
-В примере ниже пользователь — `sysadmin`. Если вы зашли под другим именем, замените `sysadmin` на своё (узнать: `whoami`):
+Замените `sysadmin` на своё имя пользователя (узнать: `whoami`):
 
 ```bash
 sudo usermod -aG docker sysadmin
 ```
 
-Затем **перезайдите по SSH** (или выполните `newgrp docker`) и проверьте:
+Перезайдите по SSH и проверьте:
 
 ```bash
 docker ps
@@ -157,11 +156,15 @@ docker ps
 
 Если ошибки прав нет — всё хорошо.
 
-### 1.5. Установить Zabbix Server (если ещё не установлен)
+---
 
-> Если Zabbix 7.0+ уже развёрнут на другом сервере, пропустите этот пункт и укажите его IP на Шаге 2.
+## Шаг 2. Установка Zabbix Server
 
-Выполняется в отдельной папке `~/zabbix` (до Шага 2):
+> Если Zabbix 7.0+ уже развёрнут на другом сервере — пропустите этот шаг и укажите его IP в Шаге 4.
+
+### 2.1. Создать отдельную папку и файл `docker-compose.yml`
+
+Zabbix живёт в отдельной папке `~/zabbix` — не внутри проекта NocBoard.
 
 ```bash
 mkdir -p ~/zabbix && cd ~/zabbix && cat > docker-compose.yml <<'EOF'
@@ -217,15 +220,17 @@ EOF
 docker compose up -d
 ```
 
-Подождите 30–60 секунд (первый запуск заливает схему БД) и проверьте:
+### 2.2. Дождаться запуска и проверить
+
+Первый запуск занимает 30–60 секунд (создаётся схема БД).
 
 ```bash
 cd ~/zabbix && docker compose ps
 ```
 
-Все 3 контейнера (`postgres`, `zabbix-server`, `zabbix-web`) должны быть в статусе `Up`, без `Restarting`.
+Все три контейнера (`postgres`, `zabbix-server`, `zabbix-web`) должны быть `Up`, без `Restarting`.
 
-Проверьте API:
+Проверить API:
 
 ```bash
 curl -s -X POST http://localhost:8080/api_jsonrpc.php \
@@ -235,27 +240,54 @@ curl -s -X POST http://localhost:8080/api_jsonrpc.php \
 
 Ожидаемо: `{"jsonrpc":"2.0","result":"7.0.x","id":1}`.
 
-Веб-интерфейс Zabbix: `http://<IP-сервера>:8080` (логин `Admin`, пароль `zabbix`).
+### 2.3. Открыть веб-интерфейс Zabbix
+
+```
+http://<IP-сервера>:8080
+```
+
+Логин: `Admin`  
+Пароль: `zabbix`
+
+> ⚠️ Смените пароль администратора после первого входа.
 
 ---
 
-## Шаг 2. Скачивание проекта и настройка `.env`
+## Шаг 3. Скачивание проекта NocBoard
 
 ```bash
 cd ~
 git clone https://github.com/gdepogulyat/nocboard.git
 cd nocboard
+```
+
+Проверьте содержимое:
+
+```bash
+ls -la
+```
+
+Должны увидеть `docker-compose.yml`, `README.md`, `.env.example`, папки `grafana/`, `scripts/`, `zabbix/`.
+
+---
+
+## Шаг 4. Настройка `.env`
+
+Теперь, когда Zabbix уже работает, можно прописать его адрес в `.env`.
+
+```bash
+cd ~/nocboard
 cp .env.example .env
 nano .env
 ```
 
-Узнайте IP сервера (если ещё не знаете):
+Узнайте IP сервера:
 
 ```bash
 hostname -I
 ```
 
-Заполните `.env` (подставьте свой IP и при необходимости свои логин/пароль Zabbix):
+Заполните `.env`:
 
 ```ini
 GRAFANA_PORT=3000
@@ -268,8 +300,6 @@ ZABBIX_USER=Admin
 ZABBIX_PASSWORD=zabbix
 ```
 
-**Совет по безопасности:** заведите в Zabbix отдельного пользователя только для чтения (роль Zabbix User) и используйте его вместо `Admin`.
-
 Сохраните: `Ctrl+O` → Enter → `Ctrl+X`.
 
 Проверьте:
@@ -278,16 +308,18 @@ ZABBIX_PASSWORD=zabbix
 cat .env
 ```
 
+> **Совет по безопасности:** заведите в Zabbix отдельного пользователя только для чтения (роль Zabbix User) и используйте его вместо `Admin`.
+
 ---
 
-## Шаг 3. Запуск Grafana
+## Шаг 5. Запуск Grafana
 
 ```bash
 cd ~/nocboard
 docker compose up -d
 ```
 
-Первый запуск займёт 1–3 минуты: скачиваются образы и ставятся плагины Zabbix и Dynamic Text.
+Первый запуск занимает 1–3 минуты: скачиваются образы и ставятся плагины Zabbix и Dynamic Text.
 
 Проверьте статус:
 
@@ -317,11 +349,11 @@ Grafana: `http://<IP-сервера>:3000`, логин `admin`, пароль и�
 
 ---
 
-## Шаг 4. Импорт шаблона в Zabbix и линковка
+## Шаг 6. Импорт шаблона в Zabbix и линковка
 
 > ⚠️ **КРИТИЧНО:** без линковки шаблона данные с сенсоров не будут собираться. Шаблон `Custom Hardware and Tile Status` не содержит items для CPU utilization, Memory utilization, Space: Used, in % — эти данные приходят из стандартных шаблонов `Windows by Zabbix agent` и `Linux by Zabbix agent`.
 
-### 4.1. Импорт шаблона
+### 6.1. Импорт шаблона
 
 1. Откройте веб-интерфейс Zabbix (`http://<IP>:8080`).
 2. **Data collection → Templates → Import**.
@@ -331,16 +363,16 @@ Grafana: `http://<IP-сервера>:3000`, логин `admin`, пароль и�
 
 В списке появится шаблон `Custom Hardware and Tile Status`.
 
-### 4.2. Линковка со стандартными шаблонами
+### 6.2. Линковка со стандартными шаблонами
 
 1. **Data collection → Templates → `Windows by Zabbix agent` → Linked templates → Link → выберите `Custom Hardware and Tile Status` → Update**.
 2. То же самое для **`Linux by Zabbix agent`**.
 
-### 4.3. Увеличить таймаут агента
+### 6.3. Увеличить таймаут агента
 
 **Administration → General → Other → Timeouts → Zabbix agent** → установить **30s** → Update.
 
-### 4.4. Увеличить таймаут сервера (если Zabbix в Docker)
+### 6.4. Увеличить таймаут сервера (если Zabbix в Docker)
 
 Имя контейнера в нашем стеке — `zabbix-zabbix-server-1` (узнать точное: `docker ps | grep zabbix`):
 
@@ -359,12 +391,12 @@ sudo docker exec zabbix-zabbix-server-1 grep -E "^Timeout=" /etc/zabbix/zabbix_s
 
 ---
 
-## Шаг 5. Установка сенсоров на Windows-хосты
+## Шаг 7. Установка сенсоров на Windows-хосты
 
-На каждом Windows-хосте, за которым нужно наблюдать:
+На каждом Windows-хосте:
 
 1. Убедитесь, что установлен Zabbix Agent (`C:\Program Files\Zabbix Agent\` или `Zabbix Agent 2\`).
-2. Скачайте `scripts/windows/setup_lhm.ps1` и положите на Рабочий стол.
+2. Скачайте `scripts/windows/setup_lhm.ps1` на Рабочий стол.
 3. Откройте **PowerShell от имени Администратора**.
 4. Выполните:
 
@@ -374,39 +406,20 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Deskto
 
 ### Что делает скрипт
 
-- Скачивает `LibreHardwareMonitorLib` и драйвер `PawnIO` с GitHub в папку агента.
+- Скачивает `LibreHardwareMonitorLib` и драйвер `PawnIO` в папку агента.
 - Создаёт `C:\Program Files\Zabbix Agent\scripts\get_hw.ps1`.
-- Дописывает в `zabbix_agentd.conf` три `UserParameter` и `Timeout=30`:
-  - `custom.cpu.temp`
-  - `custom.disk.discovery`
-  - `custom.disk.health[*]`
+- Дописывает в `zabbix_agentd.conf` три `UserParameter` и `Timeout=30`.
 - Открывает порт `10050` в Windows Firewall.
 - Перезапускает службу агента.
 
 ### Коды состояний дисков
 
-| Код | Значение | Когда |
-|-----|----------|-------|
-| `0–100` | Процент здоровья SSD | LHM видит сенсор `Life` / `Available Spare` / `Percentage Used` |
-| `101` | **Good** | HDD без ошибок SMART / SSD без сенсора, но SMART OK |
-| `102` | **Bad** | Критические ошибки SMART |
-| `103` | **Unideal** | Предупреждения SMART |
-
-### Discovery rule
-
-Скрипт возвращает JSON вида:
-
-```json
-{
-  "data": [
-    {"{#DISKLABEL}": "System SSD", "{#DISKIDX}": "0"},
-    {"{#DISKLABEL}": "SSD", "{#DISKIDX}": "1"},
-    {"{#DISKLABEL}": "HDD 1", "{#DISKIDX}": "2"}
-  ]
-}
-```
-
-Zabbix автоматически создаёт item-prototype'ы `Disk Health [System SSD]`, `Disk Health [SSD]`, `Disk Health [HDD 1]`.
+| Код | Значение |
+|-----|----------|
+| `0–100` | Процент здоровья SSD |
+| `101` | **Good** |
+| `102` | **Bad** |
+| `103` | **Unideal** |
 
 ### После установки
 
@@ -416,7 +429,7 @@ Zabbix автоматически создаёт item-prototype'ы `Disk Health 
 
 ---
 
-## Шаг 6. Установка сенсоров на Linux-хосты
+## Шаг 8. Установка сенсоров на Linux-хосты
 
 На каждом Linux-хосте (Ubuntu / Debian):
 
@@ -449,7 +462,7 @@ sudo bash ~/setup_linux_hw.sh
 
 ---
 
-## Шаг 7. Добавление хостов в Zabbix
+## Шаг 9. Добавление хостов в Zabbix
 
 Панель работает по пассивной схеме: сервер Zabbix опрашивает агент по порту `10050`. Создайте узел сети в разделе **Data collection → Hosts → Create host**.
 
@@ -480,7 +493,7 @@ sudo bash ~/setup_linux_hw.sh
 
 ---
 
-## Шаг 8. Открытие дашборда
+## Шаг 10. Открытие дашборда
 
 Откройте в браузере:
 
@@ -541,7 +554,7 @@ UID дашборда — `nocboard`.
 
 ## 🔧 Как поменять пороги
 
-Пороги живут в JavaScript-коде панели, а не в threshold'ах Grafana. Меняются прямо в UI:
+Пороги живут в JavaScript-коде панели. Меняются прямо в UI:
 
 1. Открыть дашборд → **Edit** панели → вкладка **Options** → поле **Helpers / JS**.
 2. Найти строки:
@@ -557,7 +570,7 @@ if (free <= 5 && (fs === '/' || fs === 'C:')) { alerts.push('МАЛО МЕСТА
 3. Поменять числа на свои.
 4. **Save dashboard**.
 
-⚠️ Правки через UI сохраняются в БД Grafana. Чтобы они пережили пересоздание контейнера (`docker compose down -v`), экспортируйте дашборд (**Share → Export → Save to file**) и обновите `grafana/provisioning/dashboards/nocboard.json`.
+⚠️ Правки через UI сохраняются в БД Grafana. Чтобы они пережили пересоздание контейнера, экспортируйте дашборд (**Share → Export → Save to file**) и обновите `grafana/provisioning/dashboards/nocboard.json`.
 
 ---
 
@@ -592,11 +605,11 @@ nocboard/
 docker compose logs grafana | grep -i provision
 ```
 
-Проверьте, что пути в `provider.yaml` (`/etc/grafana/provisioning/dashboards`) реально смонтированы.
+Проверьте, что пути в `provider.yaml` реально смонтированы.
 
 ### Все хосты «OFFLINE» или дашборд пустой
 
-Grafana → **Connections → Data sources → Zabbix → Save & test**. Убедитесь, что `ZABBIX_URL` заканчивается на `/api_jsonrpc.php` и Zabbix API доступен с сервера Grafana:
+Grafana → **Connections → Data sources → Zabbix → Save & test**. Убедитесь, что `ZABBIX_URL` заканчивается на `/api_jsonrpc.php` и API доступен:
 
 ```bash
 curl -I $ZABBIX_URL
@@ -605,17 +618,17 @@ curl -I $ZABBIX_URL
 ### Температура/диск показывают `-1` или пустые значения
 
 **Windows:**
-- Проверьте, что DLL лежит в `C:\Program Files\Zabbix Agent\scripts\LibreHardwareMonitorLib.dll`.
+- Проверьте DLL в `C:\Program Files\Zabbix Agent\scripts\LibreHardwareMonitorLib.dll`.
 - Запустите вручную: `& "C:\Program Files\Zabbix Agent\zabbix_agentd.exe" -c "C:\Program Files\Zabbix Agent\zabbix_agentd.conf" -t custom.cpu.temp`.
-- Убедитесь, что в Zabbix **Timeout** для агента = `30s`.
-- Убедитесь, что в `zabbix_server.conf` (в Docker-контейнере) тоже `Timeout=30`.
+- Убедитесь, что в Zabbix **Timeout** = `30s`.
+- Убедитесь, что в `zabbix_server.conf` тоже `Timeout=30`.
 
 **Linux:**
 - `sudo /etc/zabbix/scripts/get_hw.sh temp` и `sudo /etc/zabbix/scripts/get_hw.sh disk nvme0n1`.
 - Убедитесь, что `zabbix` в группе `disk`: `id zabbix`.
 - Проверьте sudoers: `sudo -u zabbix sudo -n smartctl -x /dev/nvme0n1`.
 
-### Prototype'ы не создались (нет `Disk Health [System SSD]`)
+### Prototype'ы не создались
 
 1. **Data collection → Hosts → <хост> → Discovery rules → Disk Health → Execute now**.
 2. Подождите 1–2 минуты.
@@ -623,7 +636,7 @@ curl -I $ZABBIX_URL
 
 ### `docker compose up -d` ругается «port is already allocated»
 
-Порт `3000` занят. Смените `GRAFANA_PORT` в `.env`, например на `3001`, и перезапустите.
+Смените `GRAFANA_PORT` в `.env`, например на `3001`, и перезапустите.
 
 ### Плагин Dynamic Text или Zabbix не ставится
 
@@ -635,29 +648,38 @@ docker compose logs -f grafana | grep -i plugin
 
 Иногда помогает `docker volume rm nocboard_grafana_data` (потеряете настройки БД Grafana).
 
+### Zabbix Server уходит в `Restarting`
+
+Проверьте логи:
+
+```bash
+cd ~/zabbix
+docker compose logs zabbix-server --tail=50
+```
+
+Чаще всего это:
+- не дождались инициализации БД — подождать 1–2 минуты;
+- нехватка RAM — на 2 ГБ может не хватить, добавьте swap или увеличьте память ВМ;
+- несовпадение паролей в `docker-compose.yml` между `postgres` и `zabbix-server`.
+
 ---
 
 ## 💖 Поддержать проект
 
-NocBoard — бесплатный open-source-проект. Если он помогает вам в работе и вы хотите отблагодарить автора — сделайте добровольный донат. Это лучший способ сказать «спасибо» и мотивировать на дальнейшие улучшения.
+NocBoard — бесплатный open-source-проект. Если он помогает вам в работе — сделайте добровольный донат.
 
-Все донаты — безвозмездные подарки. Они не дают доступа к какому-либо закрытому контенту, привилегиям или приоритетной поддержке.
+Все донаты — безвозмездные подарки.
 
 ### ☕ Оставить чаевые через CloudTips (Т-Банк)
 
 👉 [pay.cloudtips.ru/p/97b45255](https://pay.cloudtips.ru/p/97b45255)
 
-CloudTips — сервис от Т-Банка для приёма чаевых. Работает с любой российской картой и через СБП, без комиссии для отправителя.
-
-**Как оставить чаевые (3 шага):**
-
 1. Откройте ссылку [pay.cloudtips.ru/p/97b45255](https://pay.cloudtips.ru/p/97b45255).
-2. Введите сумму (можно выбрать готовую или указать свою) и нажмите «Поддержать».
-3. Оплатите картой любого банка РФ или через СБП (сканирование QR из приложения банка). Готово — деньги уходят автору мгновенно.
-
-Если ссылка не открывается в браузере — попробуйте открыть её из мобильного приложения банка через «Оплата по ссылке / QR».
+2. Введите сумму и нажмите «Поддержать».
+3. Оплатите картой любого банка РФ или через СБП.
 
 Спасибо за поддержку! ❤️
+
 ---
 
 ## 🤝 License / Лицензия
@@ -669,6 +691,6 @@ MIT
 - [Grafana Labs](https://grafana.com) — Grafana
 - [Alexander Zobnin](https://github.com/alexanderzobnin) — Zabbix datasource
 - [Marcus Olsson](https://github.com/marcusolsson) — Dynamic Text panel
-- [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) — Windows sensors / сенсоры Windows
-- [PawnIO](https://github.com/namazso/PawnIO) — Windows kernel driver for hardware access
+- [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) — Windows sensors
+- [PawnIO](https://github.com/namazso/PawnIO) — Windows kernel driver
 - [smartmontools](https://www.smartmontools.org) — Linux SMART monitoring
