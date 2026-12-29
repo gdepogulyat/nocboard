@@ -155,46 +155,59 @@ sudo usermod -aG docker sysadmin
 
 Если `docker ps` не выдаёт ошибку прав — всё хорошо.
 
-### 1.5. Установить Zabbix Server (если ещё не установлен)
+### 1.5. Установить Zabbix Server
 
-Создайте файл стека Zabbix в папке проекта:
+Выполняется в отдельной папке `~/zabbix` (не в `~/nocboard`):
 
 ```bash
-cat > ~/nocboard/docker-compose.zabbix.yml <<'EOF'
+mkdir -p ~/zabbix && cd ~/zabbix && cat > docker-compose.yml <<'EOF'
 services:
   postgres:
     image: postgres:15-alpine
     restart: unless-stopped
-    environment: { POSTGRES_USER: zabbix, POSTGRES_PASSWORD: zabbix, POSTGRES_DB: zabbix }
-    volumes: [ zbx_pg:/var/lib/postgresql/data ]
+    environment:
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix
+      POSTGRES_DB: zabbix
+    volumes:
+      - zbx_pg:/var/lib/postgresql/data
+
   zabbix-server:
     image: zabbix/zabbix-server-pgsql:alpine-7.0-latest
     restart: unless-stopped
-    environment: { DB_SERVER_HOST: postgres, POSTGRES_USER: zabbix, POSTGRES_PASSWORD: zabbix, POSTGRES_DB: zabbix }
-    depends_on: [ postgres ]
+    environment:
+      DB_SERVER_HOST: postgres
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix
+      POSTGRES_DB: zabbix
+    depends_on:
+      - postgres
+
   zabbix-web:
     image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest
     restart: unless-stopped
-    ports: [ "8080:8080" ]
-    environment: { ZBX_SERVER_HOST: zabbix-server, DB_SERVER_HOST: postgres, POSTGRES_USER: zabbix, POSTGRES_PASSWORD: zabbix, POSTGRES_DB: zabbix, PHP_TZ: Europe/Moscow }
-    depends_on: [ postgres, zabbix-server ]
-volumes: { zbx_pg: {} }
+    ports:
+      - "8080:8080"
+    environment:
+      ZBX_SERVER_HOST: zabbix-server
+      DB_SERVER_HOST: postgres
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: zabbix
+      POSTGRES_DB: zabbix
+      PHP_TZ: Europe/Moscow
+    depends_on:
+      - postgres
+      - zabbix-server
+
+volumes:
+  zbx_pg:
 EOF
+docker compose up -d
 ```
 
-Запустите Zabbix и дождитесь инициализации БД (≈45 сек):
+Подождите ~1 минуту и проверьте: `docker compose ps` — все 3 контейнера должны быть `Up`.
 
-```bash
-docker compose -f ~/nocboard/docker-compose.zabbix.yml up -d && sleep 45 && docker compose -f ~/nocboard/docker-compose.zabbix.yml ps
-```
-
-Перезапустите Grafana, чтобы она подхватила Zabbix API:
-
-```bash
-docker compose -f ~/nocboard/docker-compose.yml restart
-```
-
-Проверьте: `http://192.168.3.49:8080` — логин `Admin`, пароль `zabbix`.
+Zabbix откроется на `http://<IP>:8080` (`Admin` / `zabbix`).
 
 ---
 
