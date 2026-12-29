@@ -155,7 +155,9 @@ sudo usermod -aG docker sysadmin
 
 Если `docker ps` не выдаёт ошибку прав — всё хорошо.
 
-### 1.5. Установить Zabbix Server
+### 1.5. Установить Zabbix Server (если ещё не установлен)
+
+> Если Zabbix 7.0+ уже развёрнут на другом сервере, пропустите этот пункт и укажите его IP на Шаге 3.
 
 Выполняется в отдельной папке `~/zabbix` (до Шага 2):
 
@@ -219,7 +221,9 @@ docker compose up -d
 cd ~/zabbix && docker compose ps
 ```
 
-Все 3 контейнера должны быть `Up`. Zabbix откроется на `http://<IP>:8080` (`Admin` / `zabbix`).
+Все 3 контейнера (`postgres`, `zabbix-server`, `zabbix-web`) должны быть в статусе `Up`.
+
+Zabbix откроется на `http://<IP-сервера>:8080` (логин `Admin`, пароль `zabbix`).
 
 ---
 
