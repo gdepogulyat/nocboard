@@ -13,15 +13,14 @@
 - [Возможности](#-возможности)
 - [Требования](#-требования)
 - [Шаг 0. Подготовка Linux-сервера](#шаг-0-подготовка-linux-сервера)
-- [Шаг 1. Установка Docker и Jabbix](#шаг-1-установка-docker-и-jabbix)
-- [Шаг 2. Скачивание проекта](#шаг-2-скачивание-проекта)
-- [Шаг 3. Настройка `.env`](#шаг-3-настройка-env)
-- [Шаг 4. Запуск Grafana](#шаг-4-запуск-grafana)
-- [Шаг 5. Импорт шаблона в Zabbix и линковка](#шаг-5-импорт-шаблона-в-zabbix-и-линковка)
-- [Шаг 6. Установка сенсоров на Windows-хосты](#шаг-6-установка-сенсоров-на-windows-хосты)
-- [Шаг 7. Установка сенсоров на Linux-хосты](#шаг-7-установка-сенсоров-на-linux-хосты)
-- [Шаг 8. Добавление хостов в Zabbix](#шаг-8-добавление-хостов-в-zabbix)
-- [Шаг 9. Открытие дашборда](#шаг-9-открытие-дашборда)
+- [Шаг 1. Установка Docker и Zabbix](#шаг-1-установка-docker-и-zabbix)
+- [Шаг 2. Скачивание проекта и настройка `.env`](#шаг-2-скачивание-проекта-и-настройка-env)
+- [Шаг 3. Запуск Grafana](#шаг-3-запуск-grafana)
+- [Шаг 4. Импорт шаблона в Zabbix и линковка](#шаг-4-импорт-шаблона-в-zabbix-и-линковка)
+- [Шаг 5. Установка сенсоров на Windows-хосты](#шаг-5-установка-сенсоров-на-windows-хосты)
+- [Шаг 6. Установка сенсоров на Linux-хосты](#шаг-6-установка-сенсоров-на-linux-хосты)
+- [Шаг 7. Добавление хостов в Zabbix](#шаг-7-добавление-хостов-в-zabbix)
+- [Шаг 8. Открытие дашборда](#шаг-8-открытие-дашборда)
 - [Как работает цветовая индикация](#-как-работает-цветовая-индикация)
 - [Коды состояний дисков](#-коды-состояний-дисков)
 - [Как поменять пороги](#-как-поменять-пороги)
@@ -79,7 +78,7 @@ NocBoard — готовый дашборд Grafana, который подклю�
 | Linux-сервер | Ubuntu 22.04 LTS / Debian 12+ | любой VPS / Proxmox / bare-metal |
 | Docker Engine | 24+ | установим ниже |
 | Docker Compose | v2 (плагин) | установим ниже |
-| Zabbix Server | 7.0+ | уже развёрнутый и работающий |
+| Zabbix Server | 7.0+ | установим в Шаге 1.5 (если ещё нет) |
 | Zabbix Agent | 6.0+ | уже установленный на целевых хостах |
 | Свободное место | ~2 GB | образы + данные Grafana |
 
@@ -103,7 +102,7 @@ sudo apt install -y curl git ca-certificates gnupg lsb-release
 ```
 ---
 
-## Шаг 1. Установка Docker и Jabbix
+## Шаг 1. Установка Docker и Zabbix
 
 ### 1.1. Добавить официальный репозиторий Docker
 
@@ -112,15 +111,12 @@ sudo apt install -y curl git ca-certificates gnupg lsb-release
 ```bash
 sudo rm -f /etc/apt/keyrings/docker.gpg /etc/apt/keyrings/docker.asc /etc/apt/sources.list.d/docker.list
 sudo -v
-
 sudo install -m 0755 -d /etc/apt/keyrings
-
 sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
-
 sudo chmod a+r /etc/apt/keyrings/docker.asc
-
 echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
 ```
+
 Проверьте, что файл репозитория создан:
 
 ```bash
@@ -153,11 +149,17 @@ sudo docker compose version
 sudo usermod -aG docker sysadmin
 ```
 
-Если `docker ps` не выдаёт ошибку прав — всё хорошо.
+Затем **перезайдите по SSH** (или выполните `newgrp docker`) и проверьте:
+
+```bash
+docker ps
+```
+
+Если ошибки прав нет — всё хорошо.
 
 ### 1.5. Установить Zabbix Server (если ещё не установлен)
 
-> Если Zabbix 7.0+ уже развёрнут на другом сервере, пропустите этот пункт и укажите его IP на Шаге 3.
+> Если Zabbix 7.0+ уже развёрнут на другом сервере, пропустите этот пункт и укажите его IP на Шаге 2.
 
 Выполняется в отдельной папке `~/zabbix` (до Шага 2):
 
@@ -215,44 +217,45 @@ EOF
 docker compose up -d
 ```
 
-Подождите 30–45 секунд и проверьте:
+Подождите 30–60 секунд (первый запуск заливает схему БД) и проверьте:
 
 ```bash
 cd ~/zabbix && docker compose ps
 ```
 
-Все 3 контейнера (`postgres`, `zabbix-server`, `zabbix-web`) должны быть в статусе `Up`.
+Все 3 контейнера (`postgres`, `zabbix-server`, `zabbix-web`) должны быть в статусе `Up`, без `Restarting`.
 
-Zabbix откроется на `http://<IP-сервера>:8080` (логин `Admin`, пароль `zabbix`).
+Проверьте API:
+
+```bash
+curl -s -X POST http://localhost:8080/api_jsonrpc.php \
+  -H "Content-Type: application/json-rpc" \
+  -d '{"jsonrpc":"2.0","method":"apiinfo.version","params":[],"id":1}'
+```
+
+Ожидаемо: `{"jsonrpc":"2.0","result":"7.0.x","id":1}`.
+
+Веб-интерфейс Zabbix: `http://<IP-сервера>:8080` (логин `Admin`, пароль `zabbix`).
 
 ---
 
-## Шаг 2. Скачивание проекта
+## Шаг 2. Скачивание проекта и настройка `.env`
 
 ```bash
 cd ~
 git clone https://github.com/gdepogulyat/nocboard.git
 cd nocboard
-```
-
-Проверьте содержимое:
-
-```bash
-ls -la
-```
-
-Должны увидеть `docker-compose.yml`, `README.md`, `.env.example`, папки `grafana/`, `scripts/`, `zabbix/`.
-
----
-
-## Шаг 3. Настройка `.env`
-
-```bash
 cp .env.example .env
 nano .env
 ```
 
-Заполните:
+Узнайте IP сервера (если ещё не знаете):
+
+```bash
+hostname -I
+```
+
+Заполните `.env` (подставьте свой IP и при необходимости свои логин/пароль Zabbix):
 
 ```ini
 GRAFANA_PORT=3000
@@ -260,20 +263,27 @@ GRAFANA_USER=admin
 GRAFANA_PASSWORD=ВАШ_СИЛЬНЫЙ_ПАРОЛЬ
 
 # URL вашего Zabbix API. ВАЖНО: путь заканчивается на /api_jsonrpc.php
-ZABBIX_URL=http://192.168.1.10/api_jsonrpc.php
+ZABBIX_URL=http://192.168.3.49:8080/api_jsonrpc.php
 ZABBIX_USER=Admin
-ZABBIX_PASSWORD=ваш_пароль_zabbix
+ZABBIX_PASSWORD=zabbix
 ```
 
 **Совет по безопасности:** заведите в Zabbix отдельного пользователя только для чтения (роль Zabbix User) и используйте его вместо `Admin`.
 
 Сохраните: `Ctrl+O` → Enter → `Ctrl+X`.
 
----
-
-## Шаг 4. Запуск Grafana
+Проверьте:
 
 ```bash
+cat .env
+```
+
+---
+
+## Шаг 3. Запуск Grafana
+
+```bash
+cd ~/nocboard
 docker compose up -d
 ```
 
@@ -303,15 +313,17 @@ curl -I http://localhost:3000
 
 Ожидаемо: `HTTP/1.1 302 Found`.
 
+Grafana: `http://<IP-сервера>:3000`, логин `admin`, пароль из `GRAFANA_PASSWORD`.
+
 ---
 
-## Шаг 5. Импорт шаблона в Zabbix и линковка
+## Шаг 4. Импорт шаблона в Zabbix и линковка
 
 > ⚠️ **КРИТИЧНО:** без линковки шаблона данные с сенсоров не будут собираться. Шаблон `Custom Hardware and Tile Status` не содержит items для CPU utilization, Memory utilization, Space: Used, in % — эти данные приходят из стандартных шаблонов `Windows by Zabbix agent` и `Linux by Zabbix agent`.
 
-### 5.1. Импорт шаблона
+### 4.1. Импорт шаблона
 
-1. Откройте веб-интерфейс Zabbix (например, `http://192.168.1.10`).
+1. Откройте веб-интерфейс Zabbix (`http://<IP>:8080`).
 2. **Data collection → Templates → Import**.
 3. Загрузите файл `zabbix/zabbix_hw_template.yaml` из папки проекта.
 4. Поставьте галочки **Update existing** и **Delete missing**.
@@ -319,55 +331,41 @@ curl -I http://localhost:3000
 
 В списке появится шаблон `Custom Hardware and Tile Status`.
 
-### 5.2. Линковка с стандартными шаблонами
-
-Чтобы при создании хоста наш шаблон подтягивался автоматически, привяжите его к стандартным:
+### 4.2. Линковка со стандартными шаблонами
 
 1. **Data collection → Templates → `Windows by Zabbix agent` → Linked templates → Link → выберите `Custom Hardware and Tile Status` → Update**.
 2. То же самое для **`Linux by Zabbix agent`**.
 
-После этого при добавлении нового хоста с шаблоном `Windows by Zabbix agent` (или `Linux by Zabbix agent`) шаблон `Custom Hardware and Tile Status` подключится автоматически — не нужно будет делать это вручную.
-
-### 5.3. Увеличить таймаут агента
+### 4.3. Увеличить таймаут агента
 
 **Administration → General → Other → Timeouts → Zabbix agent** → установить **30s** → Update.
 
-Без увеличения таймаута `UserParameter` со сложными скриптами (LibreHardwareMonitorLib) будет обрываться, и вместо реальных значений вы получите ошибку `Timeout while executing a shell script`.
+### 4.4. Увеличить таймаут сервера (если Zabbix в Docker)
 
-### 5.4. Увеличить таймаут сервера (если Zabbix в Docker)
-
-Если ваш Zabbix-сервер работает в Docker (как в этом проекте), нужно также увеличить таймаут внутри контейнера:
+Имя контейнера в нашем стеке — `zabbix-zabbix-server-1` (узнать точное: `docker ps | grep zabbix`):
 
 ```bash
-sudo docker exec zabbix7-zabbix-server-1 sed -i 's/^# Timeout=.*/Timeout=30/' /etc/zabbix/zabbix_server.conf
-sudo docker restart zabbix7-zabbix-server-1
+sudo docker exec zabbix-zabbix-server-1 sed -i 's/^# Timeout=.*/Timeout=30/' /etc/zabbix/zabbix_server.conf
+sudo docker restart zabbix-zabbix-server-1
 ```
 
 Проверьте:
 
 ```bash
-sudo docker exec zabbix7-zabbix-server-1 grep -E "^Timeout=" /etc/zabbix/zabbix_server.conf
+sudo docker exec zabbix-zabbix-server-1 grep -E "^Timeout=" /etc/zabbix/zabbix_server.conf
 ```
 
 Должно вывести `Timeout=30`.
 
-Если имя контейнера другое — посмотрите список:
-
-```bash
-sudo docker ps | grep -i zabbix
-```
-
-Используйте имя из колонки `NAMES` вместо `zabbix7-zabbix-server-1`.
-
 ---
 
-## Шаг 6. Установка сенсоров на Windows-хосты
+## Шаг 5. Установка сенсоров на Windows-хосты
 
 На каждом Windows-хосте, за которым нужно наблюдать:
 
 1. Убедитесь, что установлен Zabbix Agent (`C:\Program Files\Zabbix Agent\` или `Zabbix Agent 2\`).
 2. Скачайте `scripts/windows/setup_lhm.ps1` и положите на Рабочий стол.
-3. Откройте **PowerShell от имени Администратора** (Пуск → `PowerShell` → ПКМ → Запуск от имени администратора).
+3. Откройте **PowerShell от имени Администратора**.
 4. Выполните:
 
 ```powershell
@@ -376,32 +374,27 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Deskto
 
 ### Что делает скрипт
 
-- Скачивает `LibreHardwareMonitorLib` и драйвер `PawnIO` с GitHub в папку агента (без установки в систему).
-- Создаёт `C:\Program Files\Zabbix Agent\scripts\get_hw.ps1` — скрипт сбора телеметрии.
+- Скачивает `LibreHardwareMonitorLib` и драйвер `PawnIO` с GitHub в папку агента.
+- Создаёт `C:\Program Files\Zabbix Agent\scripts\get_hw.ps1`.
 - Дописывает в `zabbix_agentd.conf` три `UserParameter` и `Timeout=30`:
-  - `custom.cpu.temp` — температура CPU (через LHM).
-  - `custom.disk.discovery` — discovery rule для дисков (возвращает JSON с именами `System SSD`, `SSD`, `HDD 1`, etc.).
-  - `custom.disk.health[*]` — здоровье конкретного диска по индексу.
+  - `custom.cpu.temp`
+  - `custom.disk.discovery`
+  - `custom.disk.health[*]`
 - Открывает порт `10050` в Windows Firewall.
 - Перезапускает службу агента.
-- Выводит тестовые значения температуры и здоровья дисков.
-
-Файл `setup_lhm.ps1` с Рабочего стола можно удалить.
 
 ### Коды состояний дисков
-
-Скрипт возвращает числовые коды:
 
 | Код | Значение | Когда |
 |-----|----------|-------|
 | `0–100` | Процент здоровья SSD | LHM видит сенсор `Life` / `Available Spare` / `Percentage Used` |
 | `101` | **Good** | HDD без ошибок SMART / SSD без сенсора, но SMART OK |
-| `102` | **Bad** | Критические ошибки SMART: `Offline Uncorrectable > 0`, `Reallocated Sector Count` ниже threshold, `FAILING_NOW` |
-| `103` | **Unideal** | Предупреждения SMART: `Reallocated Sector Count > 0`, `Pending Sectors > 0`, `Uncorrectable ECC Errors > 0`, `Load/Unload Cycles > 100000`, `Seek Error Rate > 0` |
+| `102` | **Bad** | Критические ошибки SMART |
+| `103` | **Unideal** | Предупреждения SMART |
 
 ### Discovery rule
 
-Скрипт создаёт discovery rule `custom.disk.discovery`, которая возвращает JSON вида:
+Скрипт возвращает JSON вида:
 
 ```json
 {
@@ -413,17 +406,17 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$env:USERPROFILE\Deskto
 }
 ```
 
-Zabbix автоматически создаёт item-prototype'ы `Disk Health [System SSD]`, `Disk Health [SSD]`, `Disk Health [HDD 1]` с ключами `custom.disk.health[0]`, `custom.disk.health[1]`, `custom.disk.health[2]`.
+Zabbix автоматически создаёт item-prototype'ы `Disk Health [System SSD]`, `Disk Health [SSD]`, `Disk Health [HDD 1]`.
 
 ### После установки
 
 1. В Zabbix: **Data collection → Hosts → <хост> → Discovery rules → Disk Health → Execute now**.
 2. Подождите 1–2 минуты.
-3. **Monitoring → Latest data** → фильтр `Disk Health` → должны появиться item'ы `Disk Health [System SSD]`, `Disk Health [SSD]`, etc. со значениями и свежим `Last check`.
+3. **Monitoring → Latest data** → фильтр `Disk Health` → должны появиться item'ы.
 
 ---
 
-## Шаг 7. Установка сенсоров на Linux-хосты
+## Шаг 6. Установка сенсоров на Linux-хосты
 
 На каждом Linux-хосте (Ubuntu / Debian):
 
@@ -442,17 +435,11 @@ sudo bash ~/setup_linux_hw.sh
 ### Что делает скрипт
 
 - Ставит `lm-sensors`, `smartmontools`, `findutils`.
-- Создаёт `/etc/zabbix/scripts/get_hw.sh` — скрипт сбора телеметрии.
-- Добавляет `UserParameter` в конфиг агента (`zabbix_agent2.conf` или `zabbix_agentd.conf`).
-- Выдаёт `zabbix` право на `smartctl` через sudoers (`/etc/sudoers.d/zabbix-smartctl`).
-- Добавляет `zabbix` в группу `disk` (для доступа к `/sys/class/hwmon`).
-- Перезапускает службу и печатает тестовые значения.
-
-### Определение системного диска
-
-Скрипт корректно резолвит системный диск даже при LVM/RAID:
-- `/dev/mapper/ubuntu--vg-ubuntu--lv` → `dm-0` → slaves → `nvme0n1p3` → `nvme0n1`.
-- Результат: метка `System SSD` для prototype'а.
+- Создаёт `/etc/zabbix/scripts/get_hw.sh`.
+- Добавляет `UserParameter` в конфиг агента.
+- Выдаёт `zabbix` право на `smartctl` через sudoers.
+- Добавляет `zabbix` в группу `disk`.
+- Перезапускает службу.
 
 ### После установки
 
@@ -462,21 +449,21 @@ sudo bash ~/setup_linux_hw.sh
 
 ---
 
-## Шаг 8. Добавление хостов в Zabbix
+## Шаг 7. Добавление хостов в Zabbix
 
 Панель работает по пассивной схеме: сервер Zabbix опрашивает агент по порту `10050`. Создайте узел сети в разделе **Data collection → Hosts → Create host**.
 
 ### Основные параметры
 
-- **Host name**: должен строго (с учётом регистра) совпадать с `Hostname=` в конфиге агента на целевой машине.
-- **Templates**: выберите `Windows by Zabbix agent` для Windows или `Linux by Zabbix agent` для Linux. Шаблон `Custom Hardware and Tile Status` подтянется автоматически благодаря линковке из Шага 5.
-- **Host groups**: укажите нужную группу (`Windows servers` или `Linux servers`).
+- **Host name**: должен строго совпадать с `Hostname=` в конфиге агента на целевой машине.
+- **Templates**: `Windows by Zabbix agent` для Windows или `Linux by Zabbix agent` для Linux. Шаблон `Custom Hardware and Tile Status` подтянется автоматически.
+- **Host groups**: нужная группа (`Windows servers` или `Linux servers`).
 
 ### Вариант А: Хост в локальной сети
 
 В блоке **Interfaces** выберите **Add → Agent**, впишите локальный IP машины и порт `10050`.
 
-В файле `zabbix_agentd.conf` на хосте укажите локальный IP Zabbix-сервера в параметре `Server=`.
+В `zabbix_agentd.conf` на хосте укажите локальный IP Zabbix-сервера в параметре `Server=`.
 
 ### Вариант Б: Удалённый хост за роутером (MikroTik)
 
@@ -491,11 +478,9 @@ sudo bash ~/setup_linux_hw.sh
 /ip firewall filter add chain=forward protocol=tcp dst-address=ЛОКАЛЬНЫЙ_IP_ПК dst-port=10050 src-address=IP_ZABBIX_СЕРВЕРА connection-nat-state=dstnat action=accept place-before=0 comment="zabbix"
 ```
 
-(Рекомендуется закрепить локальный адрес ПК в **IP → DHCP Server → Leases → Make Static**).
-
 ---
 
-## Шаг 9. Открытие дашборда
+## Шаг 8. Открытие дашборда
 
 Откройте в браузере:
 
@@ -512,9 +497,7 @@ http://IP_ВАШЕГО_СЕРВЕРА:3000
 http://IP_ВАШЕГО_СЕРВЕРА:3000/d/nocboard?refresh=10s&kiosk
 ```
 
-UID дашборда — `nocboard`, поэтому путь `/d/nocboard`.
-
-Для ТВ/киоска отлично работает Chromium в `--kiosk`.
+UID дашборда — `nocboard`.
 
 ---
 
@@ -524,10 +507,8 @@ UID дашборда — `nocboard`, поэтому путь `/d/nocboard`.
 
 Дашборд использует **два источника** данных о здоровье дисков:
 
-1. **Наш prototype** (`Disk Health [System SSD]`, `Disk Health [SSD]`, etc.) — в приоритете. Даёт именованные диски с процентами здоровья.
-2. **Стандартный Windows-шаблон** (`Disk Health` без скобок) — fallback. Используется, если наш prototype не опросился (таймаут, скрипт не установлен).
-
-Если наш prototype опросился — рисуется `System SSD: Good, Life: 100% | HDD 1: Good`. Если нет — fallback `Disk: Good`.
+1. **Наш prototype** (`Disk Health [System SSD]`, `Disk Health [SSD]`, etc.) — в приоритете.
+2. **Стандартный Windows-шаблон** (`Disk Health` без скобок) — fallback.
 
 ### Правила окраски карточки
 
@@ -535,13 +516,13 @@ UID дашборда — `nocboard`, поэтому путь `/d/nocboard`.
 |---------|------|-------|
 | Хост offline (`Zabbix agent availability = 0`) | ⚫ Серый | `НЕ В СЕТИ` |
 | `CPU Temp > 85°C` | 🔴 Красный | `ПЕРЕГРЕВ CPU: 87.5°C` |
-| **Системный** диск: `Life < 10%` или код `102` (Bad) | 🔴 Красный | `ВЫСОКИЙ ИЗНОС ДИСКА (System SSD): 9%` или `ДИСК ВЫХОДИТ ИЗ СТРОЯ (System SSD)` |
+| **Системный** диск: `Life < 10%` или код `102` (Bad) | 🔴 Красный | `ВЫСОКИЙ ИЗНОС ДИСКА (System SSD): 9%` |
 | `CPU > 90%` | 🟠 Оранжевый | `ВЫСОКАЯ НАГРУЗКА CPU: 95%` |
 | `RAM > 90%` | 🟠 Оранжевый | `ЗАНЯТО ОЗУ: 97%` |
 | Свободное место на `C:` или `/` ≤ 5% | 🟠 Оранжевый | `МАЛО МЕСТА (C:): 2%` |
 | Всё в норме | 🟢 Зелёный | — |
 
-**Важно:** красный цвет срабатывает **только при износе системного диска**. Если изношен не-системный диск (например, `SSD: Bad, Life: 9%`), карточка остаётся зелёной — алерт отображается только в строке SMART.
+**Важно:** красный цвет срабатывает **только при износе системного диска**.
 
 ---
 
@@ -626,7 +607,7 @@ curl -I $ZABBIX_URL
 **Windows:**
 - Проверьте, что DLL лежит в `C:\Program Files\Zabbix Agent\scripts\LibreHardwareMonitorLib.dll`.
 - Запустите вручную: `& "C:\Program Files\Zabbix Agent\zabbix_agentd.exe" -c "C:\Program Files\Zabbix Agent\zabbix_agentd.conf" -t custom.cpu.temp`.
-- Убедитесь, что в Zabbix **Timeout** для агента = `30s` (Administration → General → Other → Timeouts).
+- Убедитесь, что в Zabbix **Timeout** для агента = `30s`.
 - Убедитесь, что в `zabbix_server.conf` (в Docker-контейнере) тоже `Timeout=30`.
 
 **Linux:**
@@ -639,29 +620,6 @@ curl -I $ZABBIX_URL
 1. **Data collection → Hosts → <хост> → Discovery rules → Disk Health → Execute now**.
 2. Подождите 1–2 минуты.
 3. Проверьте **Monitoring → Latest data** → фильтр `Disk Health`.
-
-Если item'ы не появились — проверьте, что шаблон `Custom Hardware and Tile Status` привязан к хосту (**Hosts → <хост> → Templates**).
-
-### SMART то появляется, то исчезает на карточке
-
-Это таймаут при холодном кэше LHM. Решение:
-
-```powershell
-# На проблемном хосте — увеличить TTL кэша до 360 сек
-(Get-Content "C:\Program Files\Zabbix Agent\scripts\get_hw.ps1") -replace '\-lt 120','-lt 360' | Set-Content "C:\Program Files\Zabbix Agent\scripts\get_hw.ps1"
-Remove-Item "C:\Program Files\Zabbix Agent\scripts\hw_cache.json" -Force -ErrorAction SilentlyContinue
-Restart-Service "Zabbix Agent*"
-```
-
-И увеличить `delay` discovery rule с `10m` до `30m` в Zabbix (реже пересоздавать prototype'ы = меньше холодных стартов).
-
-### На карточке `SMART (C:): Good` вместо `System SSD: Good, Life: 100%`
-
-Это fallback на стандартный Windows-шаблонный item `Disk Health` — значит наш prototype не опросился. Причины и решения:
-
-- **Таймаут**: увеличьте `Timeout` до `30` в `zabbix_agentd.conf` на хосте и в `zabbix_server.conf` на сервере.
-- **Старый скрипт**: переустановите `setup_lhm.ps1` (версия с `Timeout=30` и TTL кэша 360 секунд).
-- **Кэш**: удалите `C:\Program Files\Zabbix Agent\scripts\hw_cache.json` и перезапустите агент.
 
 ### `docker compose up -d` ругается «port is already allocated»
 
