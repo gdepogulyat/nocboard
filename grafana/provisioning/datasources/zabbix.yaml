@@ -1,0 +1,18 @@
+apiVersion: 1
+
+apps:
+  - type: alexanderzobnin-zabbix-app
+    disabled: false
+
+datasources:
+  - name: Zabbix
+    uid: zabbix-ds
+    type: alexanderzobnin-zabbix-datasource
+    access: proxy
+    url: ${ZABBIX_URL}
+    isDefault: true
+    jsonData:
+      username: ${ZABBIX_USER}
+      trends: true
+    secureJsonData:
+      password: ${ZABBIX_PASSWORD}

@@ -1,0 +1,38 @@
+zabbix_export:
+  version: '7.0'
+  template_groups:
+    - uuid: a942d303dcb44ef6a5529742d7a2f539
+      name: Templates
+  templates:
+    - uuid: 11073c2a82aa439eb1d485217c9d44e9
+      template: 'Custom Hardware and Tile Status'
+      name: 'Custom Hardware and Tile Status'
+      groups:
+        - name: Templates
+      items:
+        - uuid: 5cef7b2c50194ceba2b9e8fef7c4ba29
+          name: 'CPU Temperature'
+          key: custom.cpu.temp
+          history: 7d
+          value_type: FLOAT
+          trends: 30d
+          units: °C
+          tags:
+            - tag: component
+              value: cpu
+      discovery_rules:
+        - uuid: 3299657722e841e78f6591bb76d063ee
+          name: 'Disk Health'
+          key: custom.disk.discovery
+          delay: 30m
+          item_prototypes:
+            - uuid: 0ddea0f755f9400bb40d3ced4c78fe27
+              name: 'Disk Health [{#DISKLABEL}]'
+              key: 'custom.disk.health[{#DISKIDX}]'
+              delay: 5m
+              history: 7d
+              value_type: FLOAT
+              trends: 30d
+              tags:
+                - tag: component
+                  value: storage
