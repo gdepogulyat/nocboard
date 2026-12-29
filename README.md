@@ -289,15 +289,16 @@ nano .env
 hostname -I
 ```
 
-Заполните `.env` (подставьте свой IP вместо IP-СЕРВЕРА):
+Заполните `.env` (подставьте свой IP вместо IP в строчке ZABBIX_URL=http://IP:8080/api_jsonrpc.php 
+и свой пароль вместо ChangeMe123! в строчке GRAFANA_PASSWORD=ChangeMe123!, сохраните данные):
 
 ```ini
 GRAFANA_PORT=3000
 GRAFANA_USER=admin
-GRAFANA_PASSWORD=ВАШ_СИЛЬНЫЙ_ПАРОЛЬ
+GRAFANA_PASSWORD=ChangeMe123!
 
 # URL вашего Zabbix API. ВАЖНО: путь заканчивается на /api_jsonrpc.php
-ZABBIX_URL=http://IP-СЕРВЕРА:8080/api_jsonrpc.php
+ZABBIX_URL=http://IP:8080/api_jsonrpc.php
 ZABBIX_USER=Admin
 ZABBIX_PASSWORD=zabbix
 ```
