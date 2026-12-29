@@ -155,7 +155,7 @@ sudo docker compose version
 
 ```bash
 sudo usermod -aG docker sysadmin
-```bash
+```
 
 Если `docker ps` не выдаёт ошибку прав — всё хорошо.
 
