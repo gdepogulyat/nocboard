@@ -66,7 +66,7 @@ NocBoard вЂ” РіРѕС‚РѕРІС‹Р№ РґР°С€Р±РѕСЂРґ G
 - Р·Р°РіСЂСѓР·РєР° CPU Рё RAM;
 - СЃРІРѕР±РѕРґРЅРѕРµ РјРµСЃС‚Рѕ РїРѕ РІСЃРµРј СЂР°Р·РґРµР»Р°Рј (`Free space: C: 49% | D: 71%`);
 - С‚РµРјРїРµСЂР°С‚СѓСЂР° CPU;
-- Р·РґРѕСЂРѕРІСЊРµ РґРёСЃРєРѕРІ СЃ РёРјРµРЅР°РјРё (`System SSD: Good, Life: 100% | HDD 1: Good | SSD: Bad, Life: 9%`).
+- Р·РґРѕСЂРѕРІСЊРµ РґРёСЃРєРѕРІ СЃ РёРјРµРЅР°РјРё (`System SSD: Good 100% | HDD 1: Good | SSD: Bad 9%`).
 
 рџ”’ **Read-only СЃРµРЅСЃРѕСЂС‹:**
 - **Windows** вЂ” `LibreHardwareMonitorLib` + РґСЂР°Р№РІРµСЂ `PawnIO` РІРЅСѓС‚СЂРё РїР°РїРєРё Zabbix Agent, Р±РµР· СѓСЃС‚Р°РЅРѕРІРєРё РІ СЃРёСЃС‚РµРјСѓ. Fallback вЂ” СЃС‚Р°РЅРґР°СЂС‚РЅС‹Р№ Windows-С€Р°Р±Р»РѕРЅ `Disk Health`.
@@ -461,21 +461,21 @@ UID РґР°С€Р±РѕСЂРґР° вЂ” `nocboard`, РїРѕСЌС‚Рѕ�
 1. **РќР°С€ prototype** (`Disk Health [System SSD]`, `Disk Health [SSD]`, etc.) вЂ” РІ РїСЂРёРѕСЂРёС‚РµС‚Рµ. Р”Р°С‘С‚ РёРјРµРЅРѕРІР°РЅРЅС‹Рµ РґРёСЃРєРё СЃ РїСЂРѕС†РµРЅС‚Р°РјРё Р·РґРѕСЂРѕРІСЊСЏ.
 2. **РЎС‚Р°РЅРґР°СЂС‚РЅС‹Р№ Windows-С€Р°Р±Р»РѕРЅ** (`Disk Health` Р±РµР· СЃРєРѕР±РѕРє) вЂ” fallback. РСЃРїРѕР»СЊР·СѓРµС‚СЃСЏ, РµСЃР»Рё РЅР°С€ prototype РЅРµ РѕРїСЂРѕСЃРёР»СЃСЏ (С‚Р°Р№РјР°СѓС‚, СЃРєСЂРёРїС‚ РЅРµ СѓСЃС‚Р°РЅРѕРІР»РµРЅ).
 
-Р•СЃР»Рё РЅР°С€ prototype РѕРїСЂРѕСЃРёР»СЃСЏ вЂ” СЂРёСЃСѓРµС‚СЃСЏ `System SSD: Good, Life: 100% | HDD 1: Good`. Р•СЃР»Рё РЅРµС‚ вЂ” fallback `Disk: Good`.
+Р•СЃР»Рё РЅР°С€ prototype РѕРїСЂРѕСЃРёР»СЃСЏ вЂ” СЂРёСЃСѓРµС‚СЃСЏ `System SSD: Good 100% | HDD 1: Good`. Р•СЃР»Рё РЅРµС‚ вЂ” fallback `Disk: Good`.
 
 ### РџСЂР°РІРёР»Р° РѕРєСЂР°СЃРєРё РєР°СЂС‚РѕС‡РєРё
 
 | РЈСЃР»РѕРІРёРµ | Р¦РІРµС‚ | РђР»РµСЂС‚ |
 |---------|------|-------|
 | РҐРѕСЃС‚ offline (`Zabbix agent availability = 0`) | вљ« РЎРµСЂС‹Р№ | `РќР• Р’ РЎР•РўР` |
-| `CPU Temp > 85В°C` | рџ”ґ РљСЂР°СЃРЅС‹Р№ | `РџР•Р Р•Р“Р Р•Р’ CPU: 87.5В°C` |
+| `CPU Temp > 85В°C` | рџ”ґ РљСЂР°СЃРЅС‹Р№ | `РџР•Р Р•Р“Р Р•Р’CPU OVERHEAT: 87.5В°C` |
 | **РЎРёСЃС‚РµРјРЅС‹Р№** РґРёСЃРє: `Life < 10%` РёР»Рё РєРѕРґ `102` (Bad) | рџ”ґ РљСЂР°СЃРЅС‹Р№ | `Р’Р«РЎРћРљРР™ РР—РќРћРЎ Р”РРЎРљРђ (System SSD): 9%` РёР»Рё `Р”РРЎРљ Р’Р«РҐРћР”РРў РР— РЎРўР РћРЇ (System SSD)` |
-| `CPU > 90%` | рџџ  РћСЂР°РЅР¶РµРІС‹Р№ | `Р’Р«РЎРћРљРђРЇ РќРђР“Р РЈР—РљРђ CPU: 95%` |
+| `CPU > 90%` | рџџ  РћСЂР°РЅР¶РµРІС‹Р№ | `Р’Р«РЎРћРљРђРЇ РќРђР“Р РЈР—РљРђCPU OVERHEAT: 95%` |
 | `RAM > 90%` | рџџ  РћСЂР°РЅР¶РµРІС‹Р№ | `Р—РђРќРЇРўРћ РћР—РЈ: 97%` |
 | РЎРІРѕР±РѕРґРЅРѕРµ РјРµСЃС‚Рѕ РЅР° `C:` РёР»Рё `/` в‰¤ 5% | рџџ  РћСЂР°РЅР¶РµРІС‹Р№ | `РњРђР›Рћ РњР•РЎРўРђ (C:): 2%` |
 | Р’СЃС‘ РІ РЅРѕСЂРјРµ | рџџў Р—РµР»С‘РЅС‹Р№ | вЂ” |
 
-**Р’Р°Р¶РЅРѕ:** РєСЂР°СЃРЅС‹Р№ С†РІРµС‚ СЃСЂР°Р±Р°С‚С‹РІР°РµС‚ **С‚РѕР»СЊРєРѕ РїСЂРё РёР·РЅРѕСЃРµ СЃРёСЃС‚РµРјРЅРѕРіРѕ РґРёСЃРєР°**. Р•СЃР»Рё РёР·РЅРѕС€РµРЅ РЅРµ-СЃРёСЃС‚РµРјРЅС‹Р№ РґРёСЃРє (РЅР°РїСЂРёРјРµСЂ, `SSD: Bad, Life: 9%`), РєР°СЂС‚РѕС‡РєР° РѕСЃС‚Р°С‘С‚СЃСЏ Р·РµР»С‘РЅРѕР№ вЂ” Р°Р»РµСЂС‚ РѕС‚РѕР±СЂР°Р¶Р°РµС‚СЃСЏ С‚РѕР»СЊРєРѕ РІ СЃС‚СЂРѕРєРµ SMART.
+**Р’Р°Р¶РЅРѕ:** РєСЂР°СЃРЅС‹Р№ С†РІРµС‚ СЃСЂР°Р±Р°С‚С‹РІР°РµС‚ **С‚РѕР»СЊРєРѕ РїСЂРё РёР·РЅРѕСЃРµ СЃРёСЃС‚РµРјРЅРѕРіРѕ РґРёСЃРєР°**. Р•СЃР»Рё РёР·РЅРѕС€РµРЅ РЅРµ-СЃРёСЃС‚РµРјРЅС‹Р№ РґРёСЃРє (РЅР°РїСЂРёРјРµСЂ, `SSD: Bad 9%`), РєР°СЂС‚РѕС‡РєР° РѕСЃС‚Р°С‘С‚СЃСЏ Р·РµР»С‘РЅРѕР№ вЂ” Р°Р»РµСЂС‚ РѕС‚РѕР±СЂР°Р¶Р°РµС‚СЃСЏ С‚РѕР»СЊРєРѕ РІ СЃС‚СЂРѕРєРµ SMART.
 
 ---
 
@@ -485,7 +485,7 @@ UID РґР°С€Р±РѕСЂРґР° вЂ” `nocboard`, РїРѕСЌС‚Рѕ�
 |-----|----------|-------------|
 | `0вЂ“9` | РљСЂРёС‚РёС‡РµСЃРєРёР№ РёР·РЅРѕСЃ | `Bad` + РєСЂР°СЃРЅС‹Р№ Р°Р»РµСЂС‚ (РµСЃР»Рё СЃРёСЃС‚РµРјРЅС‹Р№) |
 | `10вЂ“49` | РЎСЂРµРґРЅРёР№ РёР·РЅРѕСЃ | `Unideal` |
-| `50вЂ“100` | РҐРѕСЂРѕС€РµРµ СЃРѕСЃС‚РѕСЏРЅРёРµ | `Good, Life: X%` |
+| `50вЂ“100` | РҐРѕСЂРѕС€РµРµ СЃРѕСЃС‚РѕСЏРЅРёРµ | `Good X%` |
 | `101` | SMART OK Р±РµР· РѕС€РёР±РѕРє | `Good` |
 | `102` | SMART FAIL / РєСЂРёС‚РёС‡РµСЃРєРёРµ РѕС€РёР±РєРё | `Bad` + РєСЂР°СЃРЅС‹Р№ Р°Р»РµСЂС‚ (РµСЃР»Рё СЃРёСЃС‚РµРјРЅС‹Р№) |
 | `103` | SMART СЃ РїСЂРµРґСѓРїСЂРµР¶РґРµРЅРёСЏРјРё | `Unideal` |
@@ -589,7 +589,7 @@ Restart-Service "Zabbix Agent*"
 
 Р СѓРІРµР»РёС‡РёС‚СЊ `delay` discovery rule СЃ `10m` РґРѕ `30m` РІ Zabbix (СЂРµР¶Рµ РїРµСЂРµСЃРѕР·РґР°РІР°С‚СЊ prototype'С‹ = РјРµРЅСЊС€Рµ С…РѕР»РѕРґРЅС‹С… СЃС‚Р°СЂС‚РѕРІ).
 
-### РќР° РєР°СЂС‚РѕС‡РєРµ `SMART (C:): Good` РІРјРµСЃС‚Рѕ `System SSD: Good, Life: 100%`
+### РќР° РєР°СЂС‚РѕС‡РєРµ `SMART (C:): Good` РІРјРµСЃС‚Рѕ `System SSD: Good 100%`
 
 Р­С‚Рѕ fallback РЅР° СЃС‚Р°РЅРґР°СЂС‚РЅС‹Р№ Windows-С€Р°Р±Р»РѕРЅРЅС‹Р№ item `Disk Health` вЂ” Р·РЅР°С‡РёС‚ РЅР°С€ prototype РЅРµ РѕРїСЂРѕСЃРёР»СЃСЏ. РџСЂРёС‡РёРЅС‹ Рё СЂРµС€РµРЅРёСЏ:
 
@@ -697,7 +697,7 @@ No custom scripts, no heavy agents, no Kubernetes. `docker compose up -d` вЂ�
 - free space across all volumes (`Free space: C: 49% | D: 71%`);
 - `CPU Temp`;
 - host uptime (`Uptime: 59d 3h 20m`);
-- named disk health (`System SSD: Good, Life: 100% | HDD 1: Good | SSD: Bad, Life: 9%`).
+- named disk health (`System SSD: Good 100% | HDD 1: Good | SSD: Bad 9%`).
 
 рџ”’ **Read-only sensors:**
 - **Windows** вЂ” `LibreHardwareMonitorLib` + `PawnIO` driver placed inside the Zabbix Agent folder, no system-wide install. Fallback вЂ” standard Windows template `Disk Health`.
@@ -1092,7 +1092,7 @@ The dashboard uses **two sources** of disk health data:
 1. **Our prototype** (`Disk Health [System SSD]`, `Disk Health [SSD]`, etc.) вЂ” priority. Gives named disks with health percentages.
 2. **Standard Windows template** (`Disk Health` without brackets) вЂ” fallback. Used if our prototype didn't poll (timeout, script not installed).
 
-If our prototype polled вЂ” renders `System SSD: Good, Life: 100% | HDD 1: Good`. If not вЂ” fallback `Disk: Good`.
+If our prototype polled вЂ” renders `System SSD: Good 100% | HDD 1: Good`. If not вЂ” fallback `Disk: Good`.
 
 ### Card coloring rules
 
@@ -1106,7 +1106,7 @@ If our prototype polled вЂ” renders `System SSD: Good, Life: 100% | HDD 1: G
 | Free space on `C:` or `/` в‰¤ 5% | рџџ  Orange | `LOW SPACE (C:): 2%` |
 | Everything OK | рџџў Green | вЂ” |
 
-**Important:** red color triggers **only for system disk wear**. If a non-system disk is worn (e.g. `SSD: Bad, Life: 9%`), the card stays green вЂ” the alert is shown only in the SMART line.
+**Important:** red color triggers **only for system disk wear**. If a non-system disk is worn (e.g. `SSD: Bad 9%`), the card stays green вЂ” the alert is shown only in the SMART line.
 
 ---
 
@@ -1116,7 +1116,7 @@ If our prototype polled вЂ” renders `System SSD: Good, Life: 100% | HDD 1: G
 |------|---------|---------|
 | `0вЂ“9` | Critical wear | `Bad` + red alert (if system) |
 | `10вЂ“49` | Medium wear | `Unideal` |
-| `50вЂ“100` | Good condition | `Good, Life: X%` |
+| `50вЂ“100` | Good condition | `Good X%` |
 | `101` | SMART OK, no errors | `Good` |
 | `102` | SMART FAIL / critical errors | `Bad` + red alert (if system) |
 | `103` | SMART warnings | `Unideal` |
@@ -1220,7 +1220,7 @@ Restart-Service "Zabbix Agent*"
 
 Also increase the discovery rule `delay` from `10m` to `30m` in Zabbix (less frequent prototype recreation = fewer cold starts).
 
-### Card shows `SMART (C:): Good` instead of `System SSD: Good, Life: 100%`
+### Card shows `SMART (C:): Good` instead of `System SSD: Good 100%`
 
 This means our prototype didn't poll, and the fallback to the standard Windows template item `Disk Health` kicked in. Reasons and fixes:
 
