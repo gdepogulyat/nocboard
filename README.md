@@ -148,7 +148,7 @@ sudo docker compose version
 sudo usermod -aG docker sysadmin
 ```
 
-Перезайдите по SSH и проверьте:
+Перезайдите по SSH (или выполните `newgrp docker`) и проверьте:
 
 ```bash
 docker ps
@@ -165,6 +165,8 @@ docker ps
 ### 2.1. Создать отдельную папку и файл `docker-compose.yml`
 
 Zabbix живёт в отдельной папке `~/zabbix` — не внутри проекта NocBoard.
+
+Вставьте блок целиком, как есть (закрывающий `EOF` должен стоять с начала строки):
 
 ```bash
 mkdir -p ~/zabbix && cd ~/zabbix && cat > docker-compose.yml <<'EOF'
@@ -287,7 +289,7 @@ nano .env
 hostname -I
 ```
 
-Заполните `.env`:
+Заполните `.env` (подставьте свой IP вместо `192.168.3.49`):
 
 ```ini
 GRAFANA_PORT=3000
@@ -374,7 +376,13 @@ Grafana: `http://<IP-сервера>:3000`, логин `admin`, пароль и�
 
 ### 6.4. Увеличить таймаут сервера (если Zabbix в Docker)
 
-Имя контейнера в нашем стеке — `zabbix-zabbix-server-1` (узнать точное: `docker ps | grep zabbix`):
+Сначала узнайте точное имя контейнера:
+
+```bash
+docker ps --format '{{.Names}}' | grep zabbix-server
+```
+
+Затем подставьте его в команды ниже (в нашем стеке обычно `zabbix-zabbix-server-1`):
 
 ```bash
 sudo docker exec zabbix-zabbix-server-1 sed -i 's/^# Timeout=.*/Timeout=30/' /etc/zabbix/zabbix_server.conf
