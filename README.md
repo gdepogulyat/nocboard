@@ -157,7 +157,7 @@ sudo usermod -aG docker sysadmin
 
 ### 1.5. Установить Zabbix Server
 
-Выполняется в отдельной папке `~/zabbix` (не в `~/nocboard`):
+Выполняется в отдельной папке `~/zabbix` (до Шага 2):
 
 ```bash
 mkdir -p ~/zabbix && cd ~/zabbix && cat > docker-compose.yml <<'EOF'
@@ -171,6 +171,11 @@ services:
       POSTGRES_DB: zabbix
     volumes:
       - zbx_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zabbix -d zabbix"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
   zabbix-server:
     image: zabbix/zabbix-server-pgsql:alpine-7.0-latest
@@ -181,7 +186,8 @@ services:
       POSTGRES_PASSWORD: zabbix
       POSTGRES_DB: zabbix
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   zabbix-web:
     image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest
@@ -196,8 +202,10 @@ services:
       POSTGRES_DB: zabbix
       PHP_TZ: Europe/Moscow
     depends_on:
-      - postgres
-      - zabbix-server
+      postgres:
+        condition: service_healthy
+      zabbix-server:
+        condition: service_started
 
 volumes:
   zbx_pg:
@@ -205,9 +213,13 @@ EOF
 docker compose up -d
 ```
 
-Подождите ~1 минуту и проверьте: `docker compose ps` — все 3 контейнера должны быть `Up`.
+Подождите 30–45 секунд и проверьте:
 
-Zabbix откроется на `http://<IP>:8080` (`Admin` / `zabbix`).
+```bash
+cd ~/zabbix && docker compose ps
+```
+
+Все 3 контейнера должны быть `Up`. Zabbix откроется на `http://<IP>:8080` (`Admin` / `zabbix`).
 
 ---
 
