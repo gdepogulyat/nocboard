@@ -111,18 +111,25 @@ sudo apt install -y curl git ca-certificates gnupg lsb-release
 
 ### 1.1. Добавить официальный репозиторий Docker
 
-```bash
-sudo install -m 0755 -d /etc/apt/keyrings
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg \
-  | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-sudo chmod a+r /etc/apt/keyrings/docker.gpg
-echo \
-  "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] \
-  https://download.docker.com/linux/ubuntu $(lsb_release -cs) stable" \
-  | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-```
+Вводите команды по очереди:
 
-На Debian замените `ubuntu` на `debian` в URL выше.
+```bash
+sudo rm -f /etc/apt/keyrings/docker.gpg /etc/apt/keyrings/docker.asc /etc/apt/sources.list.d/docker.list
+sudo -v
+
+sudo install -m 0755 -d /etc/apt/keyrings
+
+sudo curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+
+sudo chmod a+r /etc/apt/keyrings/docker.asc
+
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+```
+Проверьте, что файл репозитория создан:
+
+```bash
+cat /etc/apt/sources.list.d/docker.list
+```
 
 ### 1.2. Установить Docker + Compose plugin
 
@@ -140,13 +147,15 @@ sudo docker compose version
 
 Ожидаемо: `Docker version 24.x` и `Docker Compose version v2.x`.
 
-### 1.4. (Опционально) Работать без `sudo`
+### 1.4. Настроить запуск Docker без sudo (обязательно)
+
+Чтобы команды `docker` и `docker compose` работали без `sudo`, добавьте своего пользователя в группу `docker`.
+
+В примере ниже пользователь — `sysadmin`. Если вы зашли под другим именем, замените `sysadmin` на своё (узнать: `whoami`):
 
 ```bash
-sudo usermod -aG docker $USER
-newgrp docker
-docker ps
-```
+sudo usermod -aG docker sysadmin
+```bash
 
 Если `docker ps` не выдаёт ошибку прав — всё хорошо.
 
